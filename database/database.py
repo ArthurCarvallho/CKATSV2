@@ -17,7 +17,7 @@ class DatabaseManager:
     def _conectar(self):
         try:
             conexao = mysql.connector.connect(
-              host=self.host,
+              host=self.host,           
               user=self.user,
               password=self.password,
               database=self.database
@@ -60,20 +60,25 @@ class DatabaseManager:
             );     
             """,                        
             """
-            CREATE TABLE IF NOT EXISTS CANDIDATO (
-            ID_CANDIDATO INT AUTO_INCREMENT,
-            NOME VARCHAR(150) NOT NULL,
-            EMAIL VARCHAR(100) UNIQUE NOT NULL,
-            TELEFONE VARCHAR(30) NOT NULL,
-            RESUMO_IA TEXT,
-            CURRICULO_PATH VARCHAR(255),
-            SCORE_TOTAL INT,
-            ID_EMPRESA INT,
-            PRIMARY KEY (ID_CANDIDATO),
-            CONSTRAINT fk_ID_CANDIDATO_EMPRESA FOREIGN KEY (ID_EMPRESA) REFERENCES EMPRESA (ID_EMPRESA)
-            ON DELETE CASCADE 
-            ON UPDATE CASCADE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;       
+            CREATE TABLE IF NOT EXISTS CANDIDATO(
+                ID_CANDIDATO INT AUTO_INCREMENT PRIMARY KEY,
+                ID_EMPRESA INT,
+                NOME VARCHAR(150) NOT NULL,
+                EMAIL VARCHAR(100) NOT NULL,
+                TELEFONE VARCHAR(30),
+                CIDADE_ESTADO VARCHAR(100),
+                CEP VARCHAR(10),
+                RESUMO_PROFISSIONAL TEXT,
+                CARGO_ATUAL VARCHAR(150),
+                PORTIFOLIO_LINKS TEXT, 
+                LINKEDIN VARCHAR(255),
+                INFORMACOES_ADICIONAIS TEXT,
+                RESUMO_IA TEXT DEFAULT NULL,
+                IS_ATIVO BOOLEAN DEFAULT TRUE, -- LGPD: Soft Delete. Se for FALSE, ele "some" da tela do RH, mas não quebra o banco.
+                DATA_CADASTRO TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY (EMAIL, ID_EMPRESA),
+                CONSTRAINT fk_ID_CANDIDATO_EMPRESA FOREIGN KEY (ID_EMPRESA) REFERENCES EMPRESA (ID_EMPRESA) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4; 
             """,
             """
             CREATE TABLE IF NOT EXISTS VAGAS( 
@@ -82,6 +87,7 @@ class DatabaseManager:
             ID_GESTOR INT,
             NOME VARCHAR(255),
             DESCRICAO TEXT,
+            CURRICULO_PATH VARCHAR(255),
             PRIMARY KEY (ID_VAGA),
             CONSTRAINT fk_ID_VAGA_EMPRESA FOREIGN KEY (ID_EMPRESA) REFERENCES EMPRESA (ID_EMPRESA)
             ON DELETE CASCADE 
@@ -90,6 +96,18 @@ class DatabaseManager:
             CONSTRAINT fk_VAGA_GESTOR FOREIGN KEY (ID_GESTOR) REFERENCES GESTORES (ID_GESTOR)
             ON DELETE CASCADE
             ON UPDATE CASCADE 
+            );
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS CANDIDATO_VAGA (
+                ID_APLICACAO INT AUTO_INCREMENT PRIMARY KEY,
+                ID_CANDIDATO INT,
+                ID_VAGA INT,
+                SCORE_TOTAL FLOAT DEFAULT 0.0, -- O Score fica AQUI! É o score DESTE candidato para ESTA vaga.
+                STATUS_PROCESSO VARCHAR(50) DEFAULT 'NOVO', -- O Kanban fica AQUI! (Novo, Em Entrevista, Rejeitado, Aprovado)
+                DATA_APLICACAO TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT fk_app_candidato FOREIGN KEY (ID_CANDIDATO) REFERENCES CANDIDATO (ID_CANDIDATO) ON DELETE CASCADE,
+                CONSTRAINT fk_app_vaga FOREIGN KEY (ID_VAGA) REFERENCES VAGAS (ID_VAGA) ON DELETE CASCADE
             );
             """,
             """               
@@ -206,7 +224,7 @@ class DatabaseManager:
                     cursor.execute(query)
                     print("Mais uma tabela criada...")
                 
-                print("Treino concluído: Todas as tabelas verificadas/criadas no MySQL!")
+                print("concluído: Todas as tabelas verificadas/criadas no MySQL!")
                 
             except Exception as e:
                 print(f"Erro ao forjar o banco: {e}")
@@ -255,6 +273,22 @@ class DatabaseManager:
                 if self.conexao.is_connected():
                     cursor.close()
         return resultado
+    
+    def listar_nomes_habilidades(self):
+        habilidades = []
+        if self.conexao and self.conexao.is_connected():
+            cursor = self.conexao.cursor()
+            try:
+                # Puxa só a coluna NOME da tabela
+                cursor.execute("SELECT NOME FROM HABILIDADES;")
+                resultados = cursor.fetchall()
+                # Transforma a resposta do banco ['Python', 'SQL'] em uma lista limpa
+                habilidades = [linha[0].lower() for linha in resultados]
+            except Exception as e:
+                print(f"[ERRO DB] Falha ao buscar habilidades: {e}")
+            finally:
+                cursor.close()
+        return habilidades
 
    
 

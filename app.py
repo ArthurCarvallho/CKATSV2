@@ -1,6 +1,6 @@
 #imports
 from flask import Flask, render_template, request, redirect 
-from models.database import iniciar_banco, cadastrar_candidato, listar_candidatos
+from database.database import iniciar_banco, cadastrar_candidato, listar_candidatos
 
 app = Flask(__name__)
 
