@@ -33,11 +33,11 @@ O pipeline de processamento foi desenhado utilizando o Princípio de Responsabil
 * **Ciclo de Vida do Arquivo (RAM vs. Disco):** Para garantir alta concorrência e evitar *memory leaks* no servidor Ubuntu, o binário do arquivo é totalmente liberado da memória RAM volátil assim que o processamento é concluído. Contudo, o arquivo físico é persistido de forma segura no diretório do servidor local e mapeado via banco de dados através da coluna `CURRICULO_PATH`. O documento permanece disponível para consulta contínua do recrutador e só será deletado fisicamente do disco caso ocorra a exclusão explícita do candidato ou do processo seletivo.
   
 ### Camada 1 (Extração Heurística):
-* **Utiliza Regex e Teoria dos Conjuntos para localizar dados de contato, portfólios (LinkedIn, GitHub) e isolar exclusivamente o trecho do documento referente à experiência profissional. Atua como o principal filtro do funil de custos.
+* Utiliza Regex e Teoria dos Conjuntos para localizar dados de contato, portfólios (LinkedIn, GitHub) e isolar exclusivamente o trecho do documento referente à experiência profissional. Atua como o principal filtro do funil de custos.
 ### Camada 2 (Explainable AI): 
-* **Integração com o LLM (Google GenAI SDK). Recebe unicamente o bloco de experiência fatiado pela Camada 1. O prompt aplica um contrato de dados restrito, forçando o retorno de um payload estruturado em JSON. A IA avalia a proficiência e extrai a evidência textual do currículo, garantindo rastreabilidade das notas (IA Explicável).
+* Integração com o LLM (Google GenAI SDK). Recebe unicamente o bloco de experiência fatiado pela Camada 1. O prompt aplica um contrato de dados restrito, forçando o retorno de um payload estruturado em JSON. A IA avalia a proficiência e extrai a evidência textual do currículo, garantindo rastreabilidade das notas (IA Explicável).
 ### Camada 3 (Cálculo de Score Relacional):
-* **Algoritmo determinístico que processa o payload JSON da Camada 2. Calcula a aderência percentual (0 a 100%) cruzando os requisitos da vaga com a validação da IA, e define o status automático do candidato no pipeline do sistema. Tempo de resposta médio do pipeline completo: ~11 segundos.
+* Algoritmo determinístico que processa o payload JSON da Camada 2. Calcula a aderência percentual (0 a 100%) cruzando os requisitos da vaga com a validação da IA, e define o status automático do candidato no pipeline do sistema. Tempo de resposta médio do pipeline completo: ~11 segundos.
 
 ## Stack Tecnológica
 * Backend: Python 3.x (Modularização e POO)
