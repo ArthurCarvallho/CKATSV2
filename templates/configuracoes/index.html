@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}CK ATS V2 - Configurações do Sistema{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 style="font-size: 1.5rem; margin-bottom: 4px;">⚙️ Configurações do Sistema & Auditoria</h1>
+  <p style="font-size: 0.88rem; color: var(--text-muted);">
+    Preferências de interface, personalização de tema e trilha de auditoria corporativa.
+  </p>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px;">
+  
+  <!-- Card 1: Aparência e Tema -->
+  <div class="card">
+    <h3 style="font-size: 1.1rem; margin-bottom: 12px;">🎨 Aparência & Tema</h3>
+    <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 18px;">
+      O modo claro padrão utiliza paleta Off-White anti-fadiga. O modo escuro inverte o contraste para ambientes noturnos.
+    </p>
+
+    <div style="display: flex; gap: 12px;">
+      <button type="button" class="btn btn-secondary" onclick="document.documentElement.setAttribute('data-theme', 'light'); localStorage.setItem('ck_ats_theme', 'light'); window.showToast?.('Modo Claro ativado');">
+        ☀️ Forçar Modo Claro
+      </button>
+      <button type="button" class="btn btn-secondary" onclick="document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('ck_ats_theme', 'dark'); window.showToast?.('Modo Escuro ativado');">
+        🌙 Forçar Modo Escuro
+      </button>
+    </div>
+  </div>
+
+  <!-- Card 2: Idiomas & Localização -->
+  <div class="card">
+    <h3 style="font-size: 1.1rem; margin-bottom: 12px;">🌐 Idioma & Região</h3>
+    <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 18px;">
+      Selecione o idioma padrão da interface de recrutamento.
+    </p>
+
+    <form method="POST" action="{{ url_for('configuracoes.index') }}">
+      <div class="form-group" style="margin-bottom: 14px;">
+        <select name="idioma" class="form-control">
+          <option value="pt-BR" selected>🇧🇷 Português (Brasil)</option>
+          <option value="en-US">🇺🇸 English (United States)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="font-size: 0.84rem;">Salvar Preferências</button>
+    </form>
+  </div>
+
+</div>
+
+<!-- Seção: Trilha de Auditoria (Audit Logs) -->
+<div class="card">
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+    <div>
+      <h3 style="font-size: 1.1rem; margin-bottom: 2px;">🛡️ Trilha de Auditoria (Audit Trail)</h3>
+      <span style="font-size: 0.8rem; color: var(--text-muted);">
+        Rastreabilidade de logins, alterações em pipeline e cadastros de vagas para compliance corporativo.
+      </span>
+    </div>
+    <span class="code-pill">Segurança Ativa</span>
+  </div>
+
+  <div class="data-table-wrapper" style="box-shadow: none;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Gestor</th>
+          <th>Ação Realizada</th>
+          <th>Detalhes</th>
+          <th>IP Origem</th>
+          <th>Data / Horário</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if logs %}
+          {% for log in logs %}
+            <tr>
+              <td>#{{ log.ID_LOG }}</td>
+              <td><strong>{{ log.NOME_GESTOR|default('Sistema') }}</strong></td>
+              <td><span class="code-pill">{{ log.ACAO }}</span></td>
+              <td>{{ log.DETALHES|default('-') }}</td>
+              <td><code>{{ log.IP_ORIGEM|default('127.0.0.1') }}</code></td>
+              <td>{{ log.DATA_REGISTRO }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td>#1</td>
+            <td><strong>Renata Silva</strong></td>
+            <td><span class="code-pill">SISTEMA_INICIALIZADO</span></td>
+            <td>Master Branch configurada com sucesso.</td>
+            <td><code>127.0.0.1</code></td>
+            <td>Hoje</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}CK ATS V2 - Cockpit Inteligente{% endblock %}
+
+{% block content %}
+<!-- ==================================================================
+     SEÇÃO 1: TELEMETRIA DO FUNIL (Screening Funnel Telemetry Metrics)
+     ================================================================== -->
+<section class="dashboard-section" aria-labelledby="funnel-metrics-title">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title" id="funnel-metrics-title">
+        1) Screening Funnel Telemetry Metrics
+      </h2>
+      <span class="section-subtitle">Processamento em Tempo Real das Camadas de Inteligência</span>
+    </div>
+  </div>
+
+  <div class="funnel-grid">
+    <!-- Card 1: Total de Currículos Recebidos -->
+    <div class="metric-card card-total" id="card-metric-total">
+      <div class="metric-label">
+        <span>Total Résumés Received</span>
+        <span class="metric-tag">Últimos 30 dias</span>
+      </div>
+      <div class="metric-value val-blue" id="metric-total-received">
+        {{ total_curriculos|default('5,000') }}
+      </div>
+      <p class="metric-caption">
+        <span>📈</span> Total applicants in the last 30 days
+      </p>
+    </div>
+
+    <!-- Card 2: Lixo Sanitizado (Camada 0) -->
+    <div class="metric-card card-waste" id="card-metric-waste">
+      <div class="metric-label">
+        <span>Sanitized Waste (Layer 0)</span>
+        <span class="metric-tag" style="color: var(--color-danger);">Barrados</span>
+      </div>
+      <div class="metric-value val-slate" id="metric-sanitized-waste">
+        {{ lixo_sanitizado|default('500') }}
+      </div>
+      <p class="metric-caption">
+        <span>🛡️</span> Automatically removed (Spam, Duplicates)
+      </p>
+    </div>
+
+    <!-- Card 3: Heuristic Extraction (Camada 1) -->
+    <div class="metric-card card-extract" id="card-metric-extract">
+      <div class="metric-label">
+        <span>Heuristic Extraction</span>
+        <span class="metric-tag">Camada 1</span>
+      </div>
+      <div class="metric-value val-deep-blue" id="metric-heuristic-extract">
+        {{ extraidos_sucesso|default('2,300') }}
+      </div>
+      <p class="metric-caption">
+        <span>📑</span> Data extracted via structured rules
+      </p>
+    </div>
+
+    <!-- Card 4: AI Processed Matches (Camadas 2/3) -->
+    <div class="metric-card card-ai" id="card-metric-ai">
+      <div class="metric-label">
+        <span>AI Processed Matches</span>
+        <span class="metric-tag" style="color: var(--color-primary);">Ranqueados</span>
+      </div>
+      <div class="metric-value val-cyan" id="metric-ai-matches">
+        {{ processados_sucesso|default('2,200') }}
+      </div>
+      <p class="metric-caption">
+        <span>⚡</span> Deep learning match analysis applied
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================================
+     SEÇÃO 2: O PÓDIO DE TALENTOS (COCKPIT PRINCIPAL)
+     ================================================================== -->
+<section class="dashboard-section" id="section-podium" aria-labelledby="podium-title">
+  <div class="podium-container">
+    <div class="podium-toolbar">
+      <div>
+        <h2 class="section-title" id="podium-title">
+          🏆 O Pódio de Talentos (Top Matches do Motor Matemático)
+        </h2>
+        <span class="section-subtitle">Ranqueamento ponderado por competências e requisitos</span>
+      </div>
+
+      <!-- Seletor de Vagas Ativas -->
+      <div class="job-selector-wrapper">
+        <label for="job-select" class="form-label" style="margin-bottom: 0;">Filtrar Vaga:</label>
+        <select id="job-select" class="job-select">
+          {% if vagas %}
+            {% for v in vagas %}
+              <option value="vaga-{{ v.ID_VAGA }}" {% if loop.first %}selected{% endif %}>
+                {{ v.TITULO }} (ID: #{{ v.ID_VAGA }})
+              </option>
+            {% endfor %}
+          {% else %}
+            <option value="vaga-1" selected>Sr. Full Stack Developer (ID: #0798D3)</option>
+            <option value="vaga-2">Sr. Product Manager (ID: #0798D4)</option>
+            <option value="vaga-3">Marketing Director (ID: #0798D5)</option>
+          {% endif %}
+        </select>
+      </div>
+    </div>
+
+    <!-- Grid do Pódio (Gerado Dinamicamente via JS) -->
+    <div class="podium-grid" id="podium-grid">
+      <!-- Renderizado via static/js/dashboard.js -->
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================================
+     SEÇÃO 3: ROI DO SISTEMA & SKILLS TRACKER
+     ================================================================== -->
+<section class="dashboard-section" aria-labelledby="roi-section-title">
+  <div class="charts-grid">
+    
+    <!-- Card de ROI (Economia de Horas) -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <h2 class="section-title" id="roi-section-title">
+            2) Efficiency & Time Savings (Automated Engine)
+          </h2>
+          <span class="section-subtitle">Weekly hours spent on manual vs automated screening</span>
+        </div>
+        <div class="roi-metric-highlight">
+          <span>Total Hours Saved this Month:</span>
+          <span class="roi-hours-bold">{{ horas_economizadas|default('120 hrs') }}</span>
+        </div>
+      </div>
+
+      <div class="chart-canvas-wrapper">
+        <canvas id="roiChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Card de Skills Tracker -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <h2 class="section-title">
+            ⚡ Skills Tracker
+          </h2>
+          <span class="section-subtitle">Competências mais frequentes na base</span>
+        </div>
+      </div>
+
+      <div class="skills-list">
+        <div class="skill-row">
+          <div class="skill-info">
+            <span class="skill-name">🐍 Python 3.x</span>
+            <span class="skill-count">84% dos candidatos</span>
+          </div>
+          <div class="skill-bar-bg">
+            <div class="skill-bar-fill" style="width: 84%;"></div>
+          </div>
+        </div>
+
+        <div class="skill-row">
+          <div class="skill-info">
+            <span class="skill-name">🐬 MySQL / PostgreSQL</span>
+            <span class="skill-count">72% dos candidatos</span>
+          </div>
+          <div class="skill-bar-bg">
+            <div class="skill-bar-fill" style="width: 72%;"></div>
+          </div>
+        </div>
+
+        <div class="skill-row">
+          <div class="skill-info">
+            <span class="skill-name">🐳 Docker & Containers</span>
+            <span class="skill-count">65% dos candidatos</span>
+          </div>
+          <div class="skill-bar-bg">
+            <div class="skill-bar-fill" style="width: 65%;"></div>
+          </div>
+        </div>
+
+        <div class="skill-row">
+          <div class="skill-info">
+            <span class="skill-name">⚛️ React / TypeScript</span>
+            <span class="skill-count">58% dos candidatos</span>
+          </div>
+          <div class="skill-bar-bg">
+            <div class="skill-bar-fill" style="width: 58%;"></div>
+          </div>
+        </div>
+
+        <div class="skill-row">
+          <div class="skill-info">
+            <span class="skill-name">☁️ AWS Cloud</span>
+            <span class="skill-count">49% dos candidatos</span>
+          </div>
+          <div class="skill-bar-bg">
+            <div class="skill-bar-fill" style="width: 49%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ==================================================================
+     SEÇÃO 4: VAGAS ATIVAS - AÇÕES RÁPIDAS (Quick Action Table)
+     ================================================================== -->
+<section class="dashboard-section" aria-labelledby="active-jobs-title">
+  <div class="table-card">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title" id="active-jobs-title">
+          3) Active Jobs - Quick Action
+        </h2>
+        <span class="section-subtitle">Acesse o pipeline e pódio com 1 clique</span>
+      </div>
+      <a href="{{ url_for('vagas.cadastrar') }}" class="btn btn-secondary" style="font-size: 0.82rem;">
+        ➕ Nova Vaga
+      </a>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table" id="table-active-jobs">
+        <thead>
+          <tr>
+            <th>Job Title</th>
+            <th>Department</th>
+            <th>Location</th>
+            <th>Candidates in Queue</th>
+            <th>Status</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if vagas %}
+            {% for v in vagas %}
+              <tr>
+                <td class="job-title-cell">
+                  <a href="{{ url_for('vagas.pipeline', id_vaga=v.ID_VAGA) }}" style="font-weight: 700; color: inherit;">
+                    {{ v.TITULO }}
+                  </a>
+                </td>
+                <td>{{ v.DEPARTAMENTO }}</td>
+                <td>{{ v.LOCALIZACAO }}</td>
+                <td><span class="code-pill">#{{ v.ID_VAGA }} ({{ v.TOTAL_CANDIDATOS|default(0) }})</span></td>
+                <td><span class="badge-active">● {{ v.STATUS }}</span></td>
+                <td style="text-align: right;">
+                  <a href="{{ url_for('vagas.pipeline', id_vaga=v.ID_VAGA) }}" class="btn-table-action" style="text-decoration: none; display: inline-block;">
+                    Ver Pipeline
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td class="job-title-cell">Sr. Product Manager</td>
+              <td>Organism / Growth</td>
+              <td>Remoto</td>
+              <td><span class="code-pill">#0798D4</span></td>
+              <td><span class="badge-active">● Active</span></td>
+              <td style="text-align: right;">
+                <button type="button" class="btn-table-action" data-analyze-job="vaga-2">Analyze Matches</button>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Modais do Dashboard -->
+<div class="modal-overlay" id="modal-dossie" role="dialog" aria-modal="true" aria-labelledby="modal-dossie-title">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title" id="dossie-name">Lucas Cavalcanti</h3>
+        <p id="dossie-title" style="font-size: 0.82rem; color: var(--text-muted);">Senior Python Engineer</p>
+      </div>
+      <button type="button" class="modal-close" data-close-modal title="Fechar Modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="breakdown-grid">
+        <div class="breakdown-box">
+          <div class="breakdown-value" id="dossie-match">98%</div>
+          <div class="breakdown-label">Match Geral</div>
+        </div>
+        <div class="breakdown-box">
+          <div class="breakdown-value" id="dossie-hard">99%</div>
+          <div class="breakdown-label">Hard Skills</div>
+        </div>
+        <div class="breakdown-box">
+          <div class="breakdown-value" id="dossie-soft">94%</div>
+          <div class="breakdown-label">Soft Skills</div>
+        </div>
+      </div>
+      <div style="margin-top: 16px;">
+        <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 6px;">🧠 Resumo Extraído via Heurística</h4>
+        <p id="dossie-summary" style="font-size: 0.84rem; color: var(--text-secondary); line-height: 1.6; background-color: var(--bg-surface-subtle); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);"></p>
+      </div>
+      <div style="margin-top: 16px;">
+        <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px;">🛠️ Competências Identificadas</h4>
+        <div class="candidate-skills" id="dossie-skills"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-modal>Fechar</button>
+      <button type="button" class="btn btn-primary" onclick="alert('Convidando candidato para próxima etapa...')">✉️ Convidar para Entrevista</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
+

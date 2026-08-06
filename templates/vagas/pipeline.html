@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}CK ATS V2 - Pipeline: {{ vaga.TITULO }}{% endblock %}
+
+{% block content %}
+<!-- Header do Pipeline da Vaga -->
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+      <a href="{{ url_for('vagas.index') }}" style="font-size: 0.84rem; color: var(--text-muted);">← Vagas</a>
+      <span style="color: var(--text-muted);">/</span>
+      <h1 style="font-size: 1.4rem; margin: 0;">{{ vaga.TITULO }}</h1>
+      <span class="badge-active">● {{ vaga.STATUS }}</span>
+    </div>
+    <p style="font-size: 0.84rem; color: var(--text-muted);">
+      {{ vaga.DEPARTAMENTO }} • {{ vaga.LOCALIZACAO }} • {{ total_candidatos }} candidatos no funil
+    </p>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <input type="text" id="kanban-filter" class="form-control" placeholder="Filtrar candidatos..." style="width: 220px; font-size: 0.84rem; padding: 7px 12px;">
+    <button type="button" class="btn btn-primary" data-open-modal="modal-upload" style="font-size: 0.84rem;">
+      <span>📤</span> Injetar Currículos
+    </button>
+  </div>
+</div>
+
+<!-- Quadro Kanban -->
+<div class="kanban-board">
+  
+  <!-- Coluna 1: Novos Inscritos -->
+  <div class="kanban-column" id="col-novo">
+    <div class="kanban-column-header">
+      <span class="kanban-column-title">📥 Novos</span>
+      <span class="kanban-count">{{ kanban.NOVO|length }}</span>
+    </div>
+    <div class="kanban-cards-container">
+      {% for c in kanban.NOVO %}
+        <div class="kanban-card">
+          <div class="kanban-card-top">
+            <span class="candidate-name">{{ c.NOME }}</span>
+            <span class="score-badge {% if c.SCORE_TOTAL < 80 %}warning{% endif %}">
+              {{ c.SCORE_TOTAL|round(0)|int }}%
+            </span>
+          </div>
+          <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }} • {{ c.CIDADE_ESTADO|default('Brasil') }}</div>
+          <div class="kanban-card-actions">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+              <option value="NOVO" selected>Novos</option>
+              <option value="EM_ANALISE">Em Análise</option>
+              <option value="ENTREVISTA">Entrevista</option>
+              <option value="APROVADO">Aprovado</option>
+              <option value="REJEITADO">Rejeitado</option>
+            </select>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Coluna 2: Em Análise Heurística / IA -->
+  <div class="kanban-column" id="col-analise">
+    <div class="kanban-column-header">
+      <span class="kanban-column-title">🔍 Em Análise</span>
+      <span class="kanban-count">{{ kanban.EM_ANALISE|length }}</span>
+    </div>
+    <div class="kanban-cards-container">
+      {% for c in kanban.EM_ANALISE %}
+        <div class="kanban-card">
+          <div class="kanban-card-top">
+            <span class="candidate-name">{{ c.NOME }}</span>
+            <span class="score-badge {% if c.SCORE_TOTAL < 80 %}warning{% endif %}">
+              {{ c.SCORE_TOTAL|round(0)|int }}%
+            </span>
+          </div>
+          <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }} • {{ c.CIDADE_ESTADO|default('Brasil') }}</div>
+          <div class="kanban-card-actions">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+              <option value="NOVO">Novos</option>
+              <option value="EM_ANALISE" selected>Em Análise</option>
+              <option value="ENTREVISTA">Entrevista</option>
+              <option value="APROVADO">Aprovado</option>
+              <option value="REJEITADO">Rejeitado</option>
+            </select>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Coluna 3: Entrevista -->
+  <div class="kanban-column" id="col-entrevista">
+    <div class="kanban-column-header">
+      <span class="kanban-column-title">🎙️ Entrevista</span>
+      <span class="kanban-count">{{ kanban.ENTREVISTA|length }}</span>
+    </div>
+    <div class="kanban-cards-container">
+      {% for c in kanban.ENTREVISTA %}
+        <div class="kanban-card" style="border-left: 3px solid var(--color-primary);">
+          <div class="kanban-card-top">
+            <span class="candidate-name">{{ c.NOME }}</span>
+            <span class="score-badge">
+              {{ c.SCORE_TOTAL|round(0)|int }}%
+            </span>
+          </div>
+          <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }} • {{ c.CIDADE_ESTADO|default('Brasil') }}</div>
+          <div class="kanban-card-actions">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+              <option value="NOVO">Novos</option>
+              <option value="EM_ANALISE">Em Análise</option>
+              <option value="ENTREVISTA" selected>Entrevista</option>
+              <option value="APROVADO">Aprovado</option>
+              <option value="REJEITADO">Rejeitado</option>
+            </select>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Coluna 4: Aprovados (Top Matches) -->
+  <div class="kanban-column" id="col-aprovado">
+    <div class="kanban-column-header">
+      <span class="kanban-column-title" style="color: var(--color-success);">✅ Aprovados</span>
+      <span class="kanban-count" style="color: var(--color-success);">{{ kanban.APROVADO|length }}</span>
+    </div>
+    <div class="kanban-cards-container">
+      {% for c in kanban.APROVADO %}
+        <div class="kanban-card" style="border-left: 3px solid var(--color-success);">
+          <div class="kanban-card-top">
+            <span class="candidate-name">{{ c.NOME }}</span>
+            <span class="score-badge">
+              {{ c.SCORE_TOTAL|round(0)|int }}%
+            </span>
+          </div>
+          <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }} • {{ c.CIDADE_ESTADO|default('Brasil') }}</div>
+          <div class="kanban-card-actions">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+              <option value="NOVO">Novos</option>
+              <option value="EM_ANALISE">Em Análise</option>
+              <option value="ENTREVISTA">Entrevista</option>
+              <option value="APROVADO" selected>Aprovado</option>
+              <option value="REJEITADO">Rejeitado</option>
+            </select>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Coluna 5: Rejeitados / Arquivados -->
+  <div class="kanban-column" id="col-rejeitado">
+    <div class="kanban-column-header">
+      <span class="kanban-column-title" style="color: var(--text-muted);">🚫 Rejeitados</span>
+      <span class="kanban-count">{{ kanban.REJEITADO|length }}</span>
+    </div>
+    <div class="kanban-cards-container">
+      {% for c in kanban.REJEITADO %}
+        <div class="kanban-card" style="opacity: 0.7;">
+          <div class="kanban-card-top">
+            <span class="candidate-name">{{ c.NOME }}</span>
+            <span class="score-badge warning">
+              {{ c.SCORE_TOTAL|round(0)|int }}%
+            </span>
+          </div>
+          <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }}</div>
+          <div class="kanban-card-actions">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+              <option value="NOVO">Novos</option>
+              <option value="EM_ANALISE">Em Análise</option>
+              <option value="ENTREVISTA">Entrevista</option>
+              <option value="APROVADO">Aprovado</option>
+              <option value="REJEITADO" selected>Rejeitado</option>
+            </select>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/pipeline.js') }}"></script>
+{% endblock %}

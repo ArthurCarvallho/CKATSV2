@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CK ATS V2 - Cockpit Inteligente de Triagem e Ranqueamento de Currículos com IA e Análise Heurística para RH Corporativo">
+  <title>CK ATS V2 - Dashboard Inteligente</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Chart.js para Visualização de ROI -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Estilos Customizados B2B Anti-Fadiga -->
+  <link rel="stylesheet" href="static/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- ====================================================================
+         1. SIDEBAR LATERAL NAVEGACIONAL
+         ==================================================================== -->
+    <aside class="app-sidebar" aria-label="Navegação Principal">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <div class="brand-icon">CK</div>
+          <span class="brand-title">CK ATS</span>
+          <span class="brand-badge">V2.0</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="#dashboard" class="nav-item active" id="nav-dashboard" title="Cockpit Principal">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Dashboard</span>
+        </a>
+        <a href="#vagas" class="nav-item" id="nav-jobs" title="Gestão de Vagas">
+          <span class="nav-icon">💼</span>
+          <span class="nav-text">Jobs</span>
+        </a>
+        <a href="#motor" class="nav-item" id="nav-rules" title="Motor de Regras & Pesos">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-text">Rules Engine</span>
+        </a>
+        <a href="#candidatos" class="nav-item" id="nav-candidates" title="Banco de Candidatos">
+          <span class="nav-icon">👥</span>
+          <span class="nav-text">Candidates</span>
+        </a>
+        <a href="#configuracoes" class="nav-item" id="nav-settings" title="Configurações do Sistema">
+          <span class="nav-icon">🛠️</span>
+          <span class="nav-text">Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-status">
+          <span class="status-dot-pulse"></span>
+          <span>Motor Ativo (Camadas 0-3)</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ====================================================================
+         2. ÁREA PRINCIPAL (MAIN CONTENT)
+         ==================================================================== -->
+    <div class="app-main">
+      
+      <!-- HEADER SUPERIOR -->
+      <header class="app-header">
+        <div class="header-left">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="global-search" class="search-input" placeholder="Search candidates, jobs, skills..." autocomplete="off">
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="header-actions">
+            <!-- Botão Cadastrar Vaga -->
+            <button type="button" class="btn btn-secondary" id="btn-open-nova-vaga" data-open-modal="modal-nova-vaga">
+              <span>➕</span> Cadastrar Vaga
+            </button>
+            
+            <!-- Botão Upload de Currículos -->
+            <button type="button" class="btn btn-primary" id="btn-open-upload" data-open-modal="modal-upload">
+              <span>📤</span> Upload Currículos
+            </button>
+
+            <!-- Notificações -->
+            <button type="button" class="btn btn-icon" id="btn-notifications" title="Notificações">
+              <span>🔔</span>
+              <span class="notification-badge"></span>
+            </button>
+          </div>
+
+          <!-- Perfil do Recrutador Conectado -->
+          <div class="user-profile" id="user-profile-menu">
+            <div class="user-avatar" title="ID_EMPRESA: #1042">
+              RS
+            </div>
+            <div class="user-meta">
+              <span class="user-name">Renata Silva</span>
+              <span class="user-role">Sr. Talent Acquisition • Empresa #1042</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTEÚDO DO COCKPIT -->
+      <main class="page-content">
+
+        <!-- ==================================================================
+             SEÇÃO 1: TELEMETRIA DO FUNIL (Screening Funnel Telemetry Metrics)
+             ================================================================== -->
+        <section class="dashboard-section" aria-labelledby="funnel-metrics-title">
+          <div class="section-header">
+            <h2 class="section-title" id="funnel-metrics-title">
+              1) Screening Funnel Telemetry Metrics
+            </h2>
+            <span class="section-subtitle">Processamento em Tempo Real das Camadas de Inteligência</span>
+          </div>
+
+          <div class="funnel-grid">
+            <!-- Card 1: Total de Currículos Recebidos -->
+            <div class="metric-card card-total" id="card-metric-total">
+              <div class="metric-label">
+                <span>Total Résumés Received</span>
+                <span class="metric-tag">Últimos 30 dias</span>
+              </div>
+              <div class="metric-value val-blue" id="metric-total-received">
+                5,000
+              </div>
+              <p class="metric-caption">
+                <span>📈</span> Total applicants in the last 30 days
+              </p>
+            </div>
+
+            <!-- Card 2: Lixo Sanitizado (Camada 0) -->
+            <div class="metric-card card-waste" id="card-metric-waste">
+              <div class="metric-label">
+                <span>Sanitized Waste (Layer 0)</span>
+                <span class="metric-tag" style="color: #DC2626;">Barrados</span>
+              </div>
+              <div class="metric-value val-slate" id="metric-sanitized-waste">
+                500
+              </div>
+              <p class="metric-caption">
+                <span>🛡️</span> Automatically removed (Spam, Duplicates)
+              </p>
+            </div>
+
+            <!-- Card 3: Heuristic Extraction (Camada 1) -->
+            <div class="metric-card card-extract" id="card-metric-extract">
+              <div class="metric-label">
+                <span>Heuristic Extraction</span>
+                <span class="metric-tag">Camada 1</span>
+              </div>
+              <div class="metric-value val-deep-blue" id="metric-heuristic-extract">
+                2,300
+              </div>
+              <p class="metric-caption">
+                <span>📑</span> Data extracted via structured rules
+              </p>
+            </div>
+
+            <!-- Card 4: AI Processed Matches (Camadas 2/3) -->
+            <div class="metric-card card-ai" id="card-metric-ai">
+              <div class="metric-label">
+                <span>AI Processed Matches</span>
+                <span class="metric-tag" style="color: #0284C7;">Ranqueados</span>
+              </div>
+              <div class="metric-value val-cyan" id="metric-ai-matches">
+                2,200
+              </div>
+              <p class="metric-caption">
+                <span>⚡</span> Deep learning match analysis applied
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             SEÇÃO 2: O PÓDIO DE TALENTOS (COCKPIT PRINCIPAL)
+             ================================================================== -->
+        <section class="dashboard-section" id="section-podium" aria-labelledby="podium-title">
+          <div class="podium-container">
+            <div class="podium-toolbar">
+              <div>
+                <h2 class="section-title" id="podium-title">
+                  🏆 O Pódio de Talentos (Top Matches do Motor Matemático)
+                </h2>
+                <span class="section-subtitle">Ranqueamento de alta precisão ponderado por competências e requisitos</span>
+              </div>
+
+              <!-- Seletor de Vagas Ativas -->
+              <div class="job-selector-wrapper">
+                <label for="job-select" class="form-label" style="margin-bottom: 0;">Filtrar Vaga:</label>
+                <select id="job-select" class="job-select">
+                  <option value="vaga-1" selected>Sr. Full Stack Developer (ID: #0798D3)</option>
+                  <option value="vaga-2">Sr. Product Manager (ID: #0798D4)</option>
+                  <option value="vaga-3">Marketing Director (ID: #0798D5)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Grid do Pódio (Gerado Dinamicamente via JS) -->
+            <div class="podium-grid" id="podium-grid">
+              <!-- Renderizado dinamicamente via static/js/dashboard.js -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             SEÇÃO 3: ROI DO SISTEMA & SKILLS TRACKER
+             ================================================================== -->
+        <section class="dashboard-section" aria-labelledby="roi-section-title">
+          <div class="charts-grid">
+            
+            <!-- Card de ROI (Economia de Horas) -->
+            <div class="chart-card">
+              <div class="chart-card-header">
+                <div>
+                  <h2 class="section-title" id="roi-section-title">
+                    2) Efficiency & Time Savings (Automated Engine)
+                  </h2>
+                  <span class="section-subtitle">Weekly hours spent on manual vs automated screening</span>
+                </div>
+                <div class="roi-metric-highlight">
+                  <span>Total Hours Saved this Month:</span>
+                  <span class="roi-hours-bold">120 hrs</span>
+                </div>
+              </div>
+
+              <div class="chart-canvas-wrapper">
+                <canvas id="roiChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Card de Skills Tracker -->
+            <div class="chart-card">
+              <div class="chart-card-header">
+                <div>
+                  <h2 class="section-title">
+                    ⚡ Skills Tracker
+                  </h2>
+                  <span class="section-subtitle">Competências mais frequentes na base</span>
+                </div>
+              </div>
+
+              <div class="skills-list">
+                <div class="skill-row">
+                  <div class="skill-info">
+                    <span class="skill-name">🐍 Python 3.x</span>
+                    <span class="skill-count">84% dos candidatos</span>
+                  </div>
+                  <div class="skill-bar-bg">
+                    <div class="skill-bar-fill" style="width: 84%;"></div>
+                  </div>
+                </div>
+
+                <div class="skill-row">
+                  <div class="skill-info">
+                    <span class="skill-name">🐬 MySQL / PostgreSQL</span>
+                    <span class="skill-count">72% dos candidatos</span>
+                  </div>
+                  <div class="skill-bar-bg">
+                    <div class="skill-bar-fill" style="width: 72%;"></div>
+                  </div>
+                </div>
+
+                <div class="skill-row">
+                  <div class="skill-info">
+                    <span class="skill-name">🐳 Docker & Containers</span>
+                    <span class="skill-count">65% dos candidatos</span>
+                  </div>
+                  <div class="skill-bar-bg">
+                    <div class="skill-bar-fill" style="width: 65%;"></div>
+                  </div>
+                </div>
+
+                <div class="skill-row">
+                  <div class="skill-info">
+                    <span class="skill-name">⚛️ React / TypeScript</span>
+                    <span class="skill-count">58% dos candidatos</span>
+                  </div>
+                  <div class="skill-bar-bg">
+                    <div class="skill-bar-fill" style="width: 58%;"></div>
+                  </div>
+                </div>
+
+                <div class="skill-row">
+                  <div class="skill-info">
+                    <span class="skill-name">☁️ AWS Cloud</span>
+                    <span class="skill-count">49% dos candidatos</span>
+                  </div>
+                  <div class="skill-bar-bg">
+                    <div class="skill-bar-fill" style="width: 49%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             SEÇÃO 4: VAGAS ATIVAS - AÇÕES RÁPIDAS (Quick Action Table)
+             ================================================================== -->
+        <section class="dashboard-section" aria-labelledby="active-jobs-title">
+          <div class="table-card">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" id="active-jobs-title">
+                  3) Active Jobs - Quick Action
+                </h2>
+                <span class="section-subtitle">Gerencie as vagas em andamento e acesse o motor de ranqueamento com 1 clique</span>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table" id="table-active-jobs">
+                <thead>
+                  <tr>
+                    <th>Job Title</th>
+                    <th>Department</th>
+                    <th>Location</th>
+                    <th>Date Posted</th>
+                    <th>Candidates in Queue</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="job-title-cell">Sr. Product Manager</td>
+                    <td>Organism / Growth</td>
+                    <td>Downtown (Remoto)</td>
+                    <td>Jan 13, 2026</td>
+                    <td><span class="code-pill">#0798D4</span></td>
+                    <td><span class="badge-active">● Active</span></td>
+                    <td style="text-align: right;">
+                      <button type="button" class="btn-table-action" data-analyze-job="vaga-2">
+                        Analyze Matches
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="job-title-cell">Full Stack Developer</td>
+                    <td>Full Stack / Core</td>
+                    <td>Location (São Paulo)</td>
+                    <td>Jan 13, 2026</td>
+                    <td><span class="code-pill">#0798D3</span></td>
+                    <td><span class="badge-active">● Active</span></td>
+                    <td style="text-align: right;">
+                      <button type="button" class="btn-table-action" data-analyze-job="vaga-1">
+                        Analyze Matches
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="job-title-cell">Marketing Director</td>
+                    <td>Marketing Director</td>
+                    <td>West Route, City</td>
+                    <td>Jan 13, 2026</td>
+                    <td><span class="code-pill">#0798D5</span></td>
+                    <td><span class="badge-active">● Active</span></td>
+                    <td style="text-align: right;">
+                      <button type="button" class="btn-table-action" data-analyze-job="vaga-3">
+                        Analyze Matches
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 1: CADASTRAR NOVA VAGA
+       ====================================================================== -->
+  <div class="modal-overlay" id="modal-nova-vaga" role="dialog" aria-modal="true" aria-labelledby="modal-vaga-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-vaga-title">💼 Cadastrar Nova Vaga</h3>
+        <button type="button" class="modal-close" data-close-modal title="Fechar Modal">✕</button>
+      </div>
+      <form id="form-nova-vaga">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label" for="vaga-titulo">Título da Vaga *</label>
+            <input type="text" id="vaga-titulo" name="titulo" class="form-control" placeholder="Ex: Senior Python Engineer" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="vaga-departamento">Departamento / Squad</label>
+            <input type="text" id="vaga-departamento" name="departamento" class="form-control" placeholder="Ex: Engenharia de Software">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="vaga-habilidades">Habilidades Chave (Separadas por vírgula)</label>
+            <input type="text" id="vaga-habilidades" name="habilidades" class="form-control" placeholder="Ex: Python, FastAPI, Docker, PostgreSQL, AWS">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="vaga-descricao">Descrição do Cargo & Requisitos</label>
+            <textarea id="vaga-descricao" name="descricao" class="form-control" rows="4" placeholder="Descreva os desafios da posição..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Vaga</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: UPLOAD DE CURRÍCULOS (DRAG & DROP + CAMADA 0)
+       ====================================================================== -->
+  <div class="modal-overlay" id="modal-upload" role="dialog" aria-modal="true" aria-labelledby="modal-upload-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-upload-title">📤 Fazer Upload de Currículos</h3>
+        <button type="button" class="modal-close" data-close-modal title="Fechar Modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-upload-cv" enctype="multipart/form-data">
+          <!-- Dropzone Interativo -->
+          <div class="dropzone" id="cv-dropzone">
+            <input type="file" id="cv-file-input" name="curriculos" multiple accept=".pdf,.docx,.doc" style="display: none;">
+            <div class="dropzone-icon">📁</div>
+            <div class="dropzone-title">Arraste seus currículos aqui</div>
+            <div class="dropzone-subtitle">Suporta arquivos PDF ou DOCX em lote • Análise instantânea pela Camada 0</div>
+          </div>
+
+          <!-- Status da Camada 0 de Sanitização -->
+          <div class="sanitizer-status-bar" id="sanitizer-feedback" style="display: none;">
+            <div style="flex: 1;">
+              <div id="upload-status-text" style="font-weight: 600; color: #0284C7; margin-bottom: 6px;">
+                ⚙️ Camada 0: Analisando integridade e termos bloqueados...
+              </div>
+              <div class="skill-bar-bg">
+                <div class="skill-bar-fill" id="upload-progress-fill" style="width: 0%; transition: width 0.3s ease;"></div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: DOSSIÊ COMPLETO DO CANDIDATO
+       ====================================================================== -->
+  <div class="modal-overlay" id="modal-dossie" role="dialog" aria-modal="true" aria-labelledby="modal-dossie-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="dossie-name">Lucas Cavalcanti</h3>
+          <p id="dossie-title" style="font-size: 0.82rem; color: #64748B;">Senior Python & React Engineer</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal title="Fechar Modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="dossie-location" style="font-size: 0.82rem; color: #64748B; margin-bottom: 16px;"></p>
+
+        <!-- Breakdown do Score Matemático -->
+        <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px;">📊 Decomposição do Score Matemático</h4>
+        <div class="breakdown-grid">
+          <div class="breakdown-box">
+            <div class="breakdown-value" id="dossie-match">98%</div>
+            <div class="breakdown-label">Match Geral</div>
+          </div>
+          <div class="breakdown-box">
+            <div class="breakdown-value" id="dossie-hard">99%</div>
+            <div class="breakdown-label">Hard Skills</div>
+          </div>
+          <div class="breakdown-box">
+            <div class="breakdown-value" id="dossie-soft">94%</div>
+            <div class="breakdown-label">Soft Skills</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 6px;">🧠 Resumo Extraído via Heurística</h4>
+          <p id="dossie-summary" style="font-size: 0.84rem; color: #475569; line-height: 1.6; background-color: #F8FAFC; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0;"></p>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px;">🛠️ Competências Identificadas</h4>
+          <div class="candidate-skills" id="dossie-skills"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Fechar</button>
+        <button type="button" class="btn btn-primary" onclick="alert('Convidando candidato para próxima etapa...')">✉️ Convidar para Entrevista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Toasts Flutuantes -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Scripts Modulares -->
+  <script src="static/js/dashboard.js"></script>
+</body>
+</html>
