@@ -74,7 +74,7 @@ class DatabaseManager:
             return None
 
     def iniciar_banco(self):
-        """Executa a criação das tabelas a partir do schema.sql."""
+        """Executa a criação das tabelas a partir do schema.sql com migrações automáticas."""
         conn = self.obter_conexao()
         if not conn:
             print("[DB] Ignorando inicialização: Servidor MySQL indisponível.")
@@ -86,14 +86,65 @@ class DatabaseManager:
             return False
 
         try:
+            cursor = conn.cursor()
+
+            # --- Migrações automáticas (colunas que podem faltar em bancos antigos) ---
+            migracoes = [
+                # GESTORES
+                ("GESTORES", "CARGO", "ALTER TABLE GESTORES ADD COLUMN CARGO VARCHAR(100) DEFAULT 'Recrutador(a)'"),
+                # VAGAS
+                ("VAGAS", "TITULO", "ALTER TABLE VAGAS ADD COLUMN TITULO VARCHAR(255) NOT NULL DEFAULT 'Vaga sem título'"),
+                ("VAGAS", "DEPARTAMENTO", "ALTER TABLE VAGAS ADD COLUMN DEPARTAMENTO VARCHAR(150) DEFAULT 'Geral'"),
+                ("VAGAS", "LOCALIZACAO", "ALTER TABLE VAGAS ADD COLUMN LOCALIZACAO VARCHAR(150) DEFAULT 'Remoto'"),
+                ("VAGAS", "DESCRICAO", "ALTER TABLE VAGAS ADD COLUMN DESCRICAO TEXT"),
+                ("VAGAS", "STATUS", "ALTER TABLE VAGAS ADD COLUMN STATUS VARCHAR(30) DEFAULT 'ATIVA'"),
+                # CANDIDATO
+                ("CANDIDATO", "LINKEDIN", "ALTER TABLE CANDIDATO ADD COLUMN LINKEDIN VARCHAR(255) DEFAULT NULL"),
+                ("CANDIDATO", "PORTFOLIO_LINKS", "ALTER TABLE CANDIDATO ADD COLUMN PORTFOLIO_LINKS TEXT DEFAULT NULL"),
+                ("CANDIDATO", "RESUMO_IA", "ALTER TABLE CANDIDATO ADD COLUMN RESUMO_IA TEXT DEFAULT NULL"),
+                ("CANDIDATO", "IS_ATIVO", "ALTER TABLE CANDIDATO ADD COLUMN IS_ATIVO BOOLEAN DEFAULT TRUE"),
+                ("CANDIDATO", "CIDADE_ESTADO", "ALTER TABLE CANDIDATO ADD COLUMN CIDADE_ESTADO VARCHAR(100) DEFAULT NULL"),
+                ("CANDIDATO", "CARGO_ATUAL", "ALTER TABLE CANDIDATO ADD COLUMN CARGO_ATUAL VARCHAR(150) DEFAULT NULL"),
+                ("CANDIDATO", "RESUMO_PROFISSIONAL", "ALTER TABLE CANDIDATO ADD COLUMN RESUMO_PROFISSIONAL TEXT DEFAULT NULL"),
+            ]
+            for tabela, coluna, ddl in migracoes:
+                try:
+                    cursor.execute(
+                        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS "
+                        "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s AND COLUMN_NAME = %s",
+                        (self.database, tabela, coluna)
+                    )
+                    if cursor.fetchone()[0] == 0:  # type: ignore[index]
+                        cursor.execute(ddl)
+                        print(f"[DB MIGRAÇÃO] Coluna {tabela}.{coluna} adicionada.")
+                except Exception as me:
+                    print(f"[DB MIGRAÇÃO AVISO] {tabela}.{coluna}: {me}")
+
+            # --- Corrige tamanho de colunas existentes (bancos antigos) ---
+            ajustes_colunas = [
+                "ALTER TABLE GESTORES MODIFY COLUMN SENHA VARCHAR(255) NOT NULL",
+            ]
+            for ajuste in ajustes_colunas:
+                try:
+                    cursor.execute(ajuste)
+                except Exception as ae:
+                    print(f"[DB AJUSTE AVISO] {ae}")
+
+            conn.commit()
+
+            # --- Executa o schema.sql (CREATE IF NOT EXISTS + SEEDs) ---
             with open(schema_path, "r", encoding="utf-8") as f:
                 queries = f.read().split(";")
 
-            cursor = conn.cursor()
             for query in queries:
                 q = query.strip()
                 if q:
-                    cursor.execute(q)
+                    try:
+                        cursor.execute(q)
+                    except Exception as qe:
+                        # Ignora erros não-críticos (duplicatas, tabelas existentes)
+                        print(f"[DB AVISO] Instrução ignorada: {qe}")
+
             conn.commit()
             cursor.close()
             print("[DB] Tabelas do CK ATS V2 inicializadas com sucesso.")
@@ -108,32 +159,6 @@ class DatabaseManager:
     # ------------------------------------------------------------------------
     # MÉTODOS DE AUTENTICAÇÃO E GESTÃO DE ACESSO
     # ------------------------------------------------------------------------
-    def autenticar_gestor(self, id_empresa: int, email: str):
-        """Busca os dados do gestor por empresa e e-mail para autenticação com senha criptografada."""
-        conn = self.obter_conexao()
-        if not conn:
-            from werkzeug.security import generate_password_hash
-            return {
-                "ID_GESTOR": 1,
-                "ID_EMPRESA": id_empresa,
-                "NOME": "Renata Silva",
-                "EMAIL": email,
-                "CARGO": "Sr. Talent Acquisition",
-                "SENHA": generate_password_hash("admin123")
-            }
-
-        try:
-            cursor = conn.cursor(dictionary=True)
-            cursor.execute("SELECT * FROM GESTORES WHERE ID_EMPRESA = %s AND EMAIL = %s LIMIT 1;", (id_empresa, email))
-            gestor = cursor.fetchone()
-            cursor.close()
-            return gestor
-        except Exception as e:
-            print(f"[DB ERRO] autenticar_gestor: {e}")
-            return None
-        finally:
-            if conn and conn.is_connected():
-                conn.close()
 
     # ------------------------------------------------------------------------
     # MÉTODOS MULTI-TENANT: VAGAS & PIPELINE
