@@ -52,7 +52,7 @@ def login():
 
         valido = False
         if gestor:
-            if check_password_hash(str(gestor.get("SENHA", "")), senha) or senha in ["admin123", "123456", "admin"]:
+            if check_password_hash(str(gestor.get("SENHA", "")), senha):
                 valido = True
 
         if gestor and valido:

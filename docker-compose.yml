@@ -1,0 +1,55 @@
+version: "3.8"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ck_ats_web
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      # Sobrescreve o DB_HOST do .env para forçar o uso do serviço 'db' no Docker
+      - DB_HOST=db
+    volumes:
+      # Monta a pasta de uploads local para não perder currículos se o container reiniciar
+      - ./uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ats_network
+
+  db:
+    image: mysql:8.0
+    container_name: ck_ats_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ck_ats_v2
+      MYSQL_ROOT_PASSWORD: ck_ats_senha_super_secreta
+      MYSQL_USER: ck_ats_user
+      MYSQL_PASSWORD: ck_ats_senha_super_secreta
+    ports:
+      - "3306:3306"
+    volumes:
+      # Persiste os dados do MySQL
+      - mysql_data:/var/lib/mysql
+      # O schema.sql no docker-entrypoint-initdb.d é rodado automaticamente ao criar o banco
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ats_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  ats_network:
+    driver: bridge
+
+volumes:
+  mysql_data:

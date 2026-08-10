@@ -598,10 +598,27 @@ class DatabaseManager:
             if conn and conn.is_connected():
                 conn.close()
 
+    _mock_audit_logs = [
+        {"ID_LOG": 1, "ID_EMPRESA": 1, "ID_GESTOR": 1, "NOME_GESTOR": "Renata Silva", "ACAO": "SISTEMA_INICIALIZADO", "DETALHES": "Modo corporativo ativo com isolamento multi-tenant.", "IP_ORIGEM": "127.0.0.1", "DATA_REGISTRO": "2026-01-13 09:00:00"}
+    ]
+
     def registrar_log_auditoria(self, id_empresa: int, id_gestor: int, acao: str, detalhes: str | None = None, ip: str | None = None):
         """Registra ação crítica para compliance corporativo e rastreabilidade."""
         conn = self.obter_conexao()
         if not conn:
+            # Persiste no mock em memória (antes era silenciosamente descartado)
+            from datetime import datetime
+            novo_id = max([l["ID_LOG"] for l in self._mock_audit_logs], default=0) + 1
+            self._mock_audit_logs.insert(0, {
+                "ID_LOG": novo_id,
+                "ID_EMPRESA": id_empresa,
+                "ID_GESTOR": id_gestor,
+                "NOME_GESTOR": "Sistema",
+                "ACAO": acao,
+                "DETALHES": detalhes or "",
+                "IP_ORIGEM": ip or "127.0.0.1",
+                "DATA_REGISTRO": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            })
             return
 
         try:
@@ -620,9 +637,7 @@ class DatabaseManager:
         """Retorna os logs recentes de auditoria do tenant."""
         conn = self.obter_conexao()
         if not conn:
-            return [
-                {"ID_LOG": 1, "NOME_GESTOR": "Renata Silva", "ACAO": "SISTEMA_INICIALIZADO", "DETALHES": "Modo corporativo ativo com isolamento multi-tenant.", "IP_ORIGEM": "127.0.0.1", "DATA_REGISTRO": "Hoje"}
-            ]
+            return self._mock_audit_logs[:limite]
 
         try:
             cursor = conn.cursor(dictionary=True)

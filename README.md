@@ -117,6 +117,7 @@ CK ATS V2/
 │   ├── dashboard_routes.py    # Dashboard Executivo (métricas, pódio)
 │   ├── vagas_routes.py        # CRUD de Vagas + Habilidades Ponderadas
 │   ├── talentos_routes.py     # Banco de Talentos Global (LGPD)
+│   ├── relatorios_routes.py   # Relatórios Exportáveis (Excel/CSV)
 │   ├── config_routes.py       # Configurações do Tenant
 │   └── api_routes.py          # API REST: Upload + Pipeline de Triagem
 │
@@ -126,6 +127,7 @@ CK ATS V2/
 │   ├── dashboard.html         # Cockpit executivo com telemetria
 │   ├── vagas/                 # Listagem, Cadastro e Pipeline Kanban
 │   ├── talentos/              # Banco de Talentos
+│   ├── relatorios/            # Central de Relatórios
 │   └── configuracoes/         # Painel de configurações
 │
 ├── static/                    # Assets estáticos
@@ -160,54 +162,54 @@ EMPRESA (1) ──┬──▶ GESTORES (N)
 
 ---
 
-## Instruções de Execução (Ambiente Local)
+## 🚀 Como Rodar o Projeto
 
-### 1. Clone e crie o ambiente virtual
+O projeto foi configurado para ser testado da forma mais fácil possível por avaliadores e recrutadores técnicos, sem necessidade de setups complexos na máquina.
+
+Existem duas formas de rodar o projeto: **A recomendada (Docker)** e a **Manual**. Em ambos os casos, não se esqueça de criar o arquivo de variáveis de ambiente.
+
+### 0. Configuração Inicial Obrigatória (Variáveis de Ambiente)
+Antes de rodar por qualquer método, crie seu arquivo `.env`:
+```bash
+cp .env.example .env
+```
+Preencha a variável `GEMINI_API_KEY` com sua chave (gratuita no [Google AI Studio](https://aistudio.google.com/app/apikey)). As credenciais de banco e `SECRET_KEY` já vêm preenchidas para uso local.
+
+---
+
+### Opção 1: Via Docker (Recomendado ⭐)
+Apenas com o Docker instalado na sua máquina, você sobe o Banco de Dados (MySQL 8.0) e a Aplicação (Flask + Gunicorn + Tesseract OCR) com um único comando.
 
 ```bash
-git clone https://github.com/ArthurCarvallho/CKATSV2.git
-cd CKATSV2
+# Sobe os containers em background
+docker-compose up -d
+```
+Acesse o sistema em: `http://localhost:5000`
 
+---
+
+### Opção 2: Execução Manual (Python Puro)
+Se você não possui Docker, pode rodar o projeto manualmente. O sistema possui uma arquitetura resiliente inteligente: **se o MySQL não estiver disponível, ele entra automaticamente em Modo Mock**, usando bancos de dados em memória, garantindo que a aplicação não quebre (ótimo para testes rápidos).
+
+1. **Crie o ambiente virtual e ative:**
+```bash
 python -m venv venv
 source venv/bin/activate      # Linux/Mac
 venv\Scripts\activate         # Windows
 ```
 
-### 2. Instale as dependências
-
+2. **Instale as dependências:**
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Configure as variáveis de ambiente
-
-Crie um arquivo `.env` na raiz do projeto (não deve ser versionado):
-
-```env
-DB_HOST=seu_host
-DB_USER=seu_usuario
-DB_PASS=sua_senha
-DB_NAME=ck_ats_v2
-DB_PORT=3306
-GEMINI_API_KEY=sua_chave_gemini
-SECRET_KEY=sua_chave_secreta
-```
-
-> **Nota:** Sem banco MySQL configurado, o sistema opera automaticamente com mock em memória (dados de demonstração pré-carregados).
-
-### 4. Inicie a aplicação
-
+3. **Inicie a aplicação:**
 ```bash
 python app.py
 ```
+Acesse o sistema em: `http://localhost:5000`
 
-O servidor Flask estará disponível em `http://localhost:5000`.
-
-### 5. Execute os testes
-
-```bash
-python -m pytest tests/ -v
-```
+*(Nota: Para processamento de arquivos de imagem locais sem Docker, certifique-se de ter o Tesseract OCR instalado no sistema operacional).*
 
 ---
 
@@ -223,9 +225,10 @@ python -m pytest tests/ -v
 - [x] Autenticação e Sessões Seguras (Werkzeug + HTTPOnly)
 - [x] Trilha de Auditoria (Audit Logs) e Compliance
 - [x] Suíte de Testes E2E + Testes de Endpoints HTTP
+- [x] Relatórios exportáveis (Excel/CSV) — Ranking por Vaga, Banco de Talentos, Auditoria
 - [ ] Deploy em infraestrutura de produção
 - [ ] Integração com LinkedIn e plataformas de vagas externas
-- [ ] Relatórios exportáveis (PDF/Excel) e Analytics avançados
+- [ ] Analytics avançados com dashboards interativos
 
 ---
 

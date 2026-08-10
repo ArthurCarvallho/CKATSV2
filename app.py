@@ -17,6 +17,7 @@ from routes.vagas_routes import vagas_bp
 from routes.talentos_routes import talentos_bp
 from routes.config_routes import config_bp
 from routes.api_routes import api_bp
+from routes.relatorios_routes import relatorios_bp
 
 
 def create_app(config_class=Config):
@@ -31,6 +32,7 @@ def create_app(config_class=Config):
     app.register_blueprint(talentos_bp)
     app.register_blueprint(config_bp)
     app.register_blueprint(api_bp)
+    app.register_blueprint(relatorios_bp)
 
     # Inicializar banco de dados se conectado
     try:
