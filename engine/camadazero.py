@@ -1,15 +1,35 @@
 import os
 import re
-import fitz  
-import docx  
+import shutil
 
-# Tentativa defensiva de importar OCR
+try:
+    import fitz
+except ImportError:
+    fitz = None
+
+try:
+    import docx
+except ImportError:
+    docx = None
+
 try:
     import pytesseract
-    from pdf2image import convert_from_path
-    OCR_DISPONIVEL = True
 except ImportError:
-    OCR_DISPONIVEL = False
+    pytesseract = None
+
+try:
+    from pdf2image import convert_from_path
+except ImportError:
+    convert_from_path = None
+
+TESSERACT_BIN = shutil.which("tesseract")
+POPPLER_BIN = shutil.which("pdftoppm") or shutil.which("pdftocairo")
+OCR_IMAGEM_DISPONIVEL = pytesseract is not None and TESSERACT_BIN is not None
+OCR_PDF_DISPONIVEL = (
+    OCR_IMAGEM_DISPONIVEL
+    and convert_from_path is not None
+    and POPPLER_BIN is not None
+)
 
 
 class CamadaZero:
@@ -37,14 +57,26 @@ class CamadaZero:
         texto_bruto = ""
 
         if extensao == '.pdf':
+            if fitz is None:
+                raise ValueError("Leitura de PDF indisponível neste ambiente.")
             texto_bruto = self._extrair_pdf(caminho_arquivo)
             if len(texto_bruto.strip()) < self.minimo_caracteres:
+                if not OCR_PDF_DISPONIVEL:
+                    raise ValueError(
+                        "PDF sem texto selecionável; OCR não está disponível neste ambiente."
+                    )
                 texto_bruto = self._extrair_texto_pdf_ocr(caminho_arquivo)
                
         elif extensao in ['.docx', '.doc']:
+            if docx is None:
+                raise ValueError("Leitura de documentos Word indisponível neste ambiente.")
             texto_bruto = self._extrair_docx(caminho_arquivo)
 
         elif extensao in ['.jpg', '.jpeg', '.png']:
+            if not OCR_IMAGEM_DISPONIVEL:
+                raise ValueError(
+                    "OCR de imagem indisponível: binário tesseract não encontrado."
+                )
             texto_bruto = self._extrair_texto_imagem_ocr(caminho_arquivo)
 
         elif extensao in ['.txt', '.text', '.rtf']:
@@ -86,7 +118,7 @@ class CamadaZero:
             raise ValueError(f"Não foi possível ler o arquivo Word (DOCX): {e}")
     
     def _extrair_texto_pdf_ocr(self, caminho_pdf):
-        if not OCR_DISPONIVEL:
+        if not OCR_PDF_DISPONIVEL:
             return ""
         try:
             imagens = convert_from_path(caminho_pdf)
@@ -99,7 +131,7 @@ class CamadaZero:
             return ""
         
     def _extrair_texto_imagem_ocr(self, caminho_imagem):
-        if not OCR_DISPONIVEL:
+        if not OCR_IMAGEM_DISPONIVEL:
             return ""
         try:
             texto_ocr = pytesseract.image_to_string(caminho_imagem, lang='por')

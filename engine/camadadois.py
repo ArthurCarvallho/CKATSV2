@@ -7,6 +7,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
+def has_usable_gemini_key(api_key: str) -> bool:
+    key = api_key.strip()
+    return bool(key and not key.startswith("AQ.") and len(key) > 20)
+
+
 class CamadaDois:
     def __init__(self):
         # 1. O Motor da IA é instanciado internamente
@@ -14,7 +20,7 @@ class CamadaDois:
         self.modelo = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
         
         self.client = None
-        if api_key and not api_key.startswith("AQ.") and len(api_key) > 20:
+        if has_usable_gemini_key(api_key):
             try:
                 self.client = genai.Client(api_key=api_key)
             except Exception as e:
@@ -33,7 +39,8 @@ class CamadaDois:
             return {
                 "habilidades": [],
                 "resumo": "Nenhuma experiência encontrada pelo fatiador.",
-                "confianca": 0
+                "confianca": 0,
+                "simulado": self.client is None,
             }
 
         # Extrai nomes de habilidades em formato lista de strings
@@ -43,6 +50,9 @@ class CamadaDois:
                 habilidades_nomes.append(h.get("nome", ""))
             else:
                 habilidades_nomes.append(str(h))
+
+        if self.client is None:
+            return self._avaliar_experiencia_demo(habilidades_nomes)
 
         # Se o cliente Gemini estiver ativo, executa via LLM
         if self.client:
@@ -82,12 +92,35 @@ Responda SOMENTE em JSON válido:
                     )
                 )
                 if resposta.text:
-                    return json.loads(resposta.text)
+                    resultado = json.loads(resposta.text)
+                    resultado["simulado"] = False
+                    return resultado
             except Exception as e:
                 print(f"[IA AVISO] Falha na chamada Gemini API ({e}). Aplicando fallback inteligente.")
 
         # Fallback inteligente (Heurístico / Offline Dev)
         return self._avaliar_experiencia_fallback(bloco_experiencia, habilidades_nomes, titulo_da_vaga)
+
+    def _avaliar_experiencia_demo(self, habilidades_nomes: list):
+        """Retorna avaliação sintética fixa, sem analisar o documento ou chamar serviços."""
+        notas = (4, 3, 5)
+        habilidades = [
+            {
+                "nome": habilidade.capitalize(),
+                "proficiencia": notas[index % len(notas)],
+                "evidencia": "Evidência fictícia criada para demonstração.",
+                "confianca": 100,
+            }
+            for index, habilidade in enumerate(habilidades_nomes)
+            if habilidade.strip()
+        ]
+        return {
+            "habilidades": habilidades,
+            "resumo": "Resultado inteiramente fictício para demonstrar o fluxo do sistema.",
+            "confianca": 100,
+            "simulado": True,
+            "modo": "demonstração sem chave de IA",
+        }
 
     def _avaliar_experiencia_fallback(self, bloco_experiencia: str, habilidades_nomes: list, titulo_da_vaga: str):
         """Avaliação heurística de proficiência para execução offline ou sem chave de API."""
@@ -113,5 +146,7 @@ Responda SOMENTE em JSON válido:
         return {
             "habilidades": habilidades_avaliadas,
             "resumo": f"Perfil analisado com experiência prática alinhada a {titulo_da_vaga}.",
-            "confianca": 88 if habilidades_avaliadas else 40
+            "confianca": 88 if habilidades_avaliadas else 40,
+            "simulado": True,
+            "modo": "fallback heurístico",
         } 

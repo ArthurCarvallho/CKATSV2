@@ -22,7 +22,7 @@ A V1 validou a regra de negócio, mas apresentou limitações de performance e c
 |---|---|---|
 | **Extração de Dados** | 100% via LLM (alto custo de tokens) | Heurística Regex nativa (Camada 1) + LLM só para inferência semântica (Camada 2) |
 | **Sanitização** | Nenhuma | Blacklist de termos + higienização de formatação (Camada 0) |
-| **Banco de Dados** | SQLite (monolítico) | MySQL 8.0 Multi-Tenant com isolamento lógico por `ID_EMPRESA` |
+| **Banco de Dados** | SQLite (monolítico) | Supabase Postgres com modo local fictício sem serviço externo |
 | **Front-End** | Inexistente | Dashboard executivo, Kanban, CRUD de Vagas, Banco de Talentos (Jinja2 + JS) |
 | **API** | Script CLI | Flask REST API com Blueprints modulares |
 | **Testes** | Nenhum | Suíte E2E (unittest) + testes de endpoints HTTP |
@@ -54,7 +54,7 @@ Arquivo (PDF/DOCX/Imagem)
     └────┬────┘
          │ score_final (%) + status_ats (APROVADO / ENTREVISTA / EM_ANALISE / REJEITADO)
          ▼
-    Persistência (MySQL / Mock em Memória)
+    Persistência (Supabase Postgres / Seed fictício local)
 ```
 
 ### Camada 0 — Sanitização, I/O e Persistência Volátil
@@ -69,7 +69,7 @@ Arquivo (PDF/DOCX/Imagem)
 ### Camada 2 — Avaliação de Proficiência (Explainable AI)
 - Integração com Google Gemini SDK (`google-genai`). Recebe exclusivamente o bloco de experiência fatiado pela Camada 1.
 - Prompt com contrato JSON restrito: proficiência (1–5), evidência textual e justificativa.
-- **Fallback heurístico offline** para desenvolvimento sem chave de API.
+- **Resposta determinística fictícia** sem chave de API; não analisa conteúdo nem chama serviço externo.
 
 ### Camada 3 — Score Ponderado Determinístico
 - Fórmula: `Score (%) = [ Σ(Proficiência_i × Peso_i) / Σ(5 × Peso_i) ] × 100`
@@ -83,7 +83,7 @@ Arquivo (PDF/DOCX/Imagem)
 | Camada | Tecnologia |
 |---|---|
 | **Backend** | Python 3.x · Flask 3.1 (Application Factory + Blueprints) |
-| **Banco de Dados** | MySQL 8.0 (`mysql-connector-python`) · Mock em memória para dev offline |
+| **Banco de Dados** | Supabase Postgres (`psycopg`) · Seed fictício em memória para desenvolvimento local |
 | **IA / NLP** | Google Generative AI SDK (`google-genai`) · Gemini 2.0 Flash |
 | **Extração de Docs** | PyMuPDF (fitz) · python-docx · pytesseract + pdf2image (OCR) |
 | **Front-End** | Jinja2 Templates · CSS customizado · JavaScript vanilla |
@@ -109,8 +109,9 @@ CK ATS V2/
 │   └── camadatres.py          # Camada 3: Score Ponderado Matemático
 │
 ├── database/                  # Persistência Multi-Tenant
-│   ├── database.py            # DatabaseManager (MySQL + Mock in-memory)
-│   └── schema.sql             # DDL completo (9 tabelas + seed de demonstração)
+│   ├── database.py            # DatabaseManager (Supabase Postgres + MySQL legado + demo local)
+│   ├── schema_postgres.sql    # Schema e seed fictício idempotente para Supabase
+│   └── demo_maintenance.sql   # Limpeza de dados de visitante (não agendada)
 │
 ├── routes/                    # Blueprints Flask (Controladores)
 │   ├── auth_routes.py         # Autenticação, Login/Logout, Sessões
@@ -162,54 +163,57 @@ EMPRESA (1) ──┬──▶ GESTORES (N)
 
 ---
 
-## 🚀 Como Rodar o Projeto
+## Como executar a demonstração local
 
-O projeto foi configurado para ser testado da forma mais fácil possível por avaliadores e recrutadores técnicos, sem necessidade de setups complexos na máquina.
-
-Existem duas formas de rodar o projeto: **A recomendada (Docker)** e a **Manual**. Em ambos os casos, não se esqueça de criar o arquivo de variáveis de ambiente.
-
-### 0. Configuração Inicial Obrigatória (Variáveis de Ambiente)
-Antes de rodar por qualquer método, crie seu arquivo `.env`:
-```bash
-cp .env.example .env
-```
-Preencha a variável `GEMINI_API_KEY` com sua chave (gratuita no [Google AI Studio](https://aistudio.google.com/app/apikey)). As credenciais de banco e `SECRET_KEY` já vêm preenchidas para uso local.
-
----
-
-### Opção 1: Via Docker (Recomendado ⭐)
-Apenas com o Docker instalado na sua máquina, você sobe o Banco de Dados (MySQL 8.0) e a Aplicação (Flask + Gunicorn + Tesseract OCR) com um único comando.
+Requer Python 3.12. Sem `SUPABASE_DB_URL`, o app usa dados sintéticos em memória e não precisa de `.env`, MySQL, Gemini ou serviço externo.
 
 ```bash
-# Sobe os containers em background
-docker-compose up -d
-```
-Acesse o sistema em: `http://localhost:5000`
-
----
-
-### Opção 2: Execução Manual (Python Puro)
-Se você não possui Docker, pode rodar o projeto manualmente. O sistema possui uma arquitetura resiliente inteligente: **se o MySQL não estiver disponível, ele entra automaticamente em Modo Mock**, usando bancos de dados em memória, garantindo que a aplicação não quebre (ótimo para testes rápidos).
-
-1. **Crie o ambiente virtual e ative:**
-```bash
-python -m venv venv
-source venv/bin/activate      # Linux/Mac
-venv\Scripts\activate         # Windows
-```
-
-2. **Instale as dependências:**
-```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-3. **Inicie a aplicação:**
-```bash
 python app.py
 ```
-Acesse o sistema em: `http://localhost:5000`
 
-*(Nota: Para processamento de arquivos de imagem locais sem Docker, certifique-se de ter o Tesseract OCR instalado no sistema operacional).*
+Abra `http://localhost:5000` e escolha **Entrar na demonstração**. Para alterar a porta, defina `PORT`. Debug fica desligado por padrão; só é ligado com `APP_ENV=local` e `FLASK_DEBUG=1`.
+
+No modo de demonstração, uploads de currículos são recusados para não coletar documentos pessoais. Explore os perfis e aplicações sintéticos já seedados. Sem `GEMINI_API_KEY`, a Camada 2 retorna avaliações fixas fictícias sem analisar o texto nem fazer chamadas externas.
+
+## Conectar a um projeto Supabase
+
+Configure `SUPABASE_DB_URL` no ambiente da aplicação com a connection string Postgres do projeto e SSL exigido. Ao iniciar, a aplicação cria o schema e insere/atualiza o seed fictício de forma idempotente. Defina também uma `SECRET_KEY` aleatória e mantenha `DEMO_MODE=true` somente enquanto a instância for demonstração pública. Nenhum valor real deve ser salvo no repositório.
+
+O Compose sobe somente o Flask; por padrão permanece no modo local sintético. Para apontar ao Supabase, forneça as variáveis por ambiente ou por um `.env` local ignorado pelo Git.
+
+## Preparar deploy na Vercel
+
+O entrypoint WSGI existente em `app.py` é detectado pela Vercel; `vercel.json` configura essa função e exclui testes, ambientes virtuais, uploads e documentos locais. A aplicação força o modo demonstração na Vercel, exige `SECRET_KEY` e `SUPABASE_DB_URL` e recusa uploads. O schema e o seed fictício idempotente são aplicados pela inicialização existente.
+
+1. Importe o repositório pela opção **Add New → Project** na Vercel e selecione o repositório Git conectado.
+2. Defina o **Root Directory** como a pasta do projeto que contém `app.py`. Mantenha o framework Flask detectado; deixe Build Command e Output Directory nos valores automáticos.
+3. Antes do primeiro deploy, configure `SECRET_KEY` e `SUPABASE_DB_URL` em **Environment Variables** para Production e Preview. `GEMINI_API_KEY` é opcional; sem ela, as avaliações são simuladas.
+4. SMTP é opcional. Para ativar a notificação diária, configure `DEMO_ACCESS_TRACKING_ENABLED`, `DEMO_ACCESS_NOTIFY_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` e, quando exigido, `SMTP_USERNAME` e `SMTP_PASSWORD`. O tracking permanece desligado por padrão.
+5. Salve as variáveis e revise o resumo do projeto. Não selecione **Deploy** até autorizar a publicação: a primeira implantação de um projeto novo na Vercel é Production.
+
+O armazenamento do filesystem da função não é persistente; uploads ficam bloqueados em todos os ambientes Vercel. Arquivos estáticos e templates atuais seguem no pacote Flask. OCR de imagens/PDFs digitalizados depende dos binários `tesseract` e Poppler, que não são instalados por `requirements.txt`; sem eles, o serviço continua subindo, mas esses documentos não podem ser extraídos. A demonstração não aceita uploads. O deploy real ainda precisa validar conexão, TLS e seed no projeto Supabase escolhido.
+
+A instalação limpa atual de `requirements.txt` ocupa aproximadamente 418 MiB; a Vercel documenta limite padrão de 500 MB descompactados para a função Python. Evite dependências extras e confira o tamanho no primeiro build antes de autorizar o deploy.
+
+## Rotinas de manutenção e aviso (preparadas, não ativadas)
+
+`database/demo_maintenance.sql` cria a função que remove vagas, candidatos e aplicações marcados como dados de visitante, com mais de cinco dias. Ela preserva registros marcados como seed. Esse arquivo não é executado pelo app. Após aplicar e revisar a função no SQL Editor do Supabase, o agendamento diário pode ser ativado explicitamente:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+SELECT cron.schedule(
+  'ck-ats-demo-cleanup',
+  '17 3 * * *',
+  $$SELECT public.cleanup_demo_visitor_data();$$
+);
+```
+
+O horário do `pg_cron` é UTC. Para desativar depois, use `cron.unschedule` com o nome do job.
+
+O contador de acessos é agregado por dia e armazena somente data, contagem e horário de notificação — sem IP, user-agent, caminho ou identidade do visitante. Para prepará-lo, defina `DEMO_ACCESS_TRACKING_ENABLED=true` e configure `DEMO_ACCESS_NOTIFY_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` e, quando exigido, `SMTP_USERNAME`/`SMTP_PASSWORD` como variáveis de ambiente. O padrão é desligado. A reivindicação de envio é atômica no Postgres para limitar a uma notificação diária. Falta validar conexão SMTP real e executar um ciclo de `pg_cron` no projeto Supabase antes de hospedagem.
 
 ---
 

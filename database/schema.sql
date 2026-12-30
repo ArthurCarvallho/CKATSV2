@@ -141,26 +141,15 @@ CREATE TABLE IF NOT EXISTS AUDIT_LOGS (
 -- ----------------------------------------------------------------------------
 -- 10. DADOS INICIAIS DE DEMONSTRAÇÃO (SEED)
 -- ----------------------------------------------------------------------------
-INSERT INTO EMPRESA (ID_EMPRESA, NOME, CNPJ) 
-VALUES (1, 'CakaLabs Enterprise', '12.345.678/0001-90')
+INSERT INTO EMPRESA (ID_EMPRESA, NOME)
+VALUES (1, 'Organização Fictícia de Demonstração')
 ON DUPLICATE KEY UPDATE NOME = VALUES(NOME);
 
 INSERT INTO GESTORES (ID_GESTOR, ID_EMPRESA, NOME, EMAIL, SENHA, CARGO)
-VALUES (1, 1, 'Renata Silva', 'renata@cakalabs.com', 'scrypt:32768:8:1$x1jQ49i0XvgUPDxj$8d99db20e075e414dd948128d11015c07a5ada587fb264fcedb880170a26cdf80028bf3f1619042495ccdf56ab7bbdd83d54552da645b7d709c988ec8bb5bec3', 'Sr. Talent Acquisition')
+VALUES (1, 1, 'Recrutador Demo', 'demo@example.invalid', 'disabled-demo-login', 'Demonstração')
 ON DUPLICATE KEY UPDATE NOME = VALUES(NOME);
 
 INSERT INTO HABILIDADES (NOME) VALUES 
 ('python'), ('fastapi'), ('django'), ('mysql'), ('postgresql'), 
 ('docker'), ('react'), ('typescript'), ('aws'), ('node.js')
 ON DUPLICATE KEY UPDATE NOME = VALUES(NOME);
-
-INSERT INTO VAGAS (ID_VAGA, ID_EMPRESA, ID_GESTOR, TITULO, DEPARTAMENTO, LOCALIZACAO, STATUS)
-VALUES 
-(1, 1, 1, 'Sr. Full Stack Developer', 'Engenharia de Software', 'Remoto', 'ATIVA'),
-(2, 1, 1, 'Sr. Product Manager', 'Produto & Estratégia', 'Híbrido', 'ATIVA'),
-(3, 1, 1, 'Marketing Director', 'Growth & Vendas', 'Presencial', 'ATIVA')
-ON DUPLICATE KEY UPDATE TITULO = VALUES(TITULO);
-
-INSERT INTO VAGA_HABILIDADE (ID_VAGA, ID_HABILIDADE, PESO) VALUES
-(1, 1, 5), (1, 2, 4), (1, 6, 4), (1, 7, 3), (1, 4, 3)
-ON DUPLICATE KEY UPDATE PESO = VALUES(PESO);

@@ -7,6 +7,7 @@ Autor: Arthur Carvalho / CakaLabs
 """
 
 import os
+from datetime import datetime, timezone
 import mysql.connector
 from mysql.connector import pooling
 from dotenv import load_dotenv
@@ -14,21 +15,62 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+class _CompatRow(dict):
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return tuple(self.values())[key]
+        try:
+            return super().__getitem__(key)
+        except KeyError:
+            key_lower = str(key).lower()
+            for existing_key, value in self.items():
+                if existing_key.lower() == key_lower:
+                    return value
+            raise
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (KeyError, IndexError):
+            return default
+
+
+def _compat_dict_row(cursor):
+    columns = [column.name for column in cursor.description]
+
+    def make_row(values):
+        return _CompatRow(zip(columns, values, strict=True))
+
+    return make_row
+
+
 class DatabaseManager:
     """
-    Gerenciador corporativo de banco de dados com Pool de Conexões (MySQL 8.0).
+    Gerenciador de dados compatível com Supabase Postgres e MySQL legado.
     Garante o isolamento lógico obrigatório de dados via Tenant ID (ID_EMPRESA).
     """
 
     _pool = None
 
     def __init__(self):
+        self.supabase_db_url = os.getenv("SUPABASE_DB_URL", "").strip()
+        self.demo_mode = os.getenv(
+            "DEMO_MODE", "true" if not self.supabase_db_url else "false"
+        ).lower() in {"1", "true", "yes"}
+        self.backend = (
+            "postgres"
+            if self.supabase_db_url
+            else os.getenv("DB_BACKEND", "memory").strip().lower()
+        )
         self.host = os.getenv("DB_HOST", "localhost")
         self.user = os.getenv("DB_USER", "root")
         self.password = os.getenv("DB_PASS", "")
         self.database = os.getenv("DB_NAME", "ck_ats_v2")
         self.port = int(os.getenv("DB_PORT", 3306))
-        self._inicializar_pool()
+        if self.backend not in {"postgres", "mysql", "memory"}:
+            raise ValueError("DB_BACKEND deve ser postgres, mysql ou memory.")
+        if self.backend == "mysql":
+            self._inicializar_pool()
 
     def _inicializar_pool(self):
         """Inicializa o pool de conexões único para alta concorrência."""
@@ -52,7 +94,20 @@ class DatabaseManager:
                 print(f"[DB ALERTA] Não foi possível criar o pool (MySQL offline ou dados ausentes): {e}")
 
     def obter_conexao(self):
-        """Retorna uma conexão ativa do pool ou cria conexão direta se o pool falhar."""
+        """Obtém conexão configurada; sem backend remoto usa o seed em memória."""
+        if self.backend == "memory":
+            return None
+
+        if self.backend == "postgres":
+            try:
+                import psycopg
+
+                return psycopg.connect(self.supabase_db_url, connect_timeout=5)
+            except Exception as exc:
+                raise RuntimeError(
+                    "Não foi possível conectar ao Supabase Postgres."
+                ) from exc
+
         if DatabaseManager._pool:
             try:
                 return DatabaseManager._pool.get_connection()
@@ -73,12 +128,51 @@ class DatabaseManager:
         except Exception:
             return None
 
+    def _cursor(self, conn, dictionary: bool = False):
+        if self.backend == "postgres":
+            if dictionary:
+                return conn.cursor(row_factory=_compat_dict_row)
+            return conn.cursor()
+        if dictionary:
+            return conn.cursor(dictionary=True)
+        return conn.cursor()
+
+    def _is_connected(self, conn) -> bool:
+        if not conn:
+            return False
+        if self.backend == "postgres":
+            return conn.closed == 0
+        return conn.is_connected()
+
     def iniciar_banco(self):
-        """Executa a criação das tabelas a partir do schema.sql com migrações automáticas."""
+        """Inicializa schema/seed remoto, ou seed fictício no modo local."""
+        if self.backend == "memory":
+            self._carregar_seed_memoria()
+            return True
+
         conn = self.obter_conexao()
         if not conn:
             print("[DB] Ignorando inicialização: Servidor MySQL indisponível.")
             return False
+
+        if self.backend == "postgres":
+            schema_path = os.path.join(
+                os.path.dirname(__file__), "schema_postgres.sql"
+            )
+            try:
+                with open(schema_path, "r", encoding="utf-8") as schema_file:
+                    statements = schema_file.read().split(";")
+                with conn.cursor() as cursor:
+                    for statement in statements:
+                        if statement.strip():
+                            cursor.execute(statement)
+                conn.commit()
+                return True
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
 
         schema_path = os.path.join(os.path.dirname(__file__), "schema.sql")
         if not os.path.exists(schema_path):
@@ -153,8 +247,88 @@ class DatabaseManager:
             print(f"[DB ERRO] Erro ao executar schema.sql: {e}")
             return False
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
+
+    def _carregar_seed_memoria(self):
+        if self._mock_vagas_storage:
+            return
+        self._mock_vagas_storage.extend([
+            {
+                "ID_VAGA": 1, "ID_EMPRESA": 1, "TITULO": "Engenheiro(a) de APIs",
+                "DEPARTAMENTO": "Produto demonstrativo", "LOCALIZACAO": "Remoto",
+                "DESCRICAO": "Vaga fictícia para demonstrar triagem técnica.",
+                "STATUS": "ATIVA", "TOTAL_CANDIDATOS": 2,
+                "DATA_CRIACAO": "2026-01-01", "is_demo_seed": True,
+            },
+            {
+                "ID_VAGA": 2, "ID_EMPRESA": 1, "TITULO": "Analista de Produto",
+                "DEPARTAMENTO": "Produto demonstrativo", "LOCALIZACAO": "Remoto",
+                "DESCRICAO": "Vaga fictícia para demonstrar o pipeline.",
+                "STATUS": "ATIVA", "TOTAL_CANDIDATOS": 1,
+                "DATA_CRIACAO": "2026-01-01", "is_demo_seed": True,
+            },
+        ])
+        self._mock_vagas_skills.update({
+            1: [
+                {"nome": "python", "peso": 5},
+                {"nome": "postgresql", "peso": 4},
+                {"nome": "docker", "peso": 3},
+            ],
+            2: [
+                {"nome": "product discovery", "peso": 5},
+                {"nome": "sql", "peso": 3},
+            ],
+        })
+        self._mock_candidatos_storage.extend([
+            {
+                "ID_CANDIDATO": 101, "ID_EMPRESA": 1, "NOME": "Alex Exemplo",
+                "EMAIL": "alex@example.invalid", "TELEFONE": "-",
+                "CIDADE_ESTADO": "Localidade fictícia",
+                "CARGO_ATUAL": "Pessoa Desenvolvedora de APIs",
+                "RESUMO_PROFISSIONAL": "Perfil inteiramente sintético para demonstração.",
+                "RESUMO_IA": "Demonstra experiência fictícia com APIs e Python.",
+                "DATA_CADASTRO": "2026-01-01", "SCORE_MEDIO": 92.0,
+                "is_demo_seed": True, "created_by_demo": False,
+            },
+            {
+                "ID_CANDIDATO": 102, "ID_EMPRESA": 1, "NOME": "Bia Demonstração",
+                "EMAIL": "bia@example.invalid", "TELEFONE": "-",
+                "CIDADE_ESTADO": "Localidade fictícia",
+                "CARGO_ATUAL": "Analista de Dados",
+                "RESUMO_PROFISSIONAL": "Perfil inteiramente sintético para demonstração.",
+                "RESUMO_IA": "Demonstra experiência fictícia com SQL e análise.",
+                "DATA_CADASTRO": "2026-01-01", "SCORE_MEDIO": 84.0,
+                "is_demo_seed": True, "created_by_demo": False,
+            },
+            {
+                "ID_CANDIDATO": 103, "ID_EMPRESA": 1, "NOME": "Caio Amostra",
+                "EMAIL": "caio@example.invalid", "TELEFONE": "-",
+                "CIDADE_ESTADO": "Localidade fictícia",
+                "CARGO_ATUAL": "Pessoa Engenheira de Software",
+                "RESUMO_PROFISSIONAL": "Perfil inteiramente sintético para demonstração.",
+                "RESUMO_IA": "Demonstra experiência fictícia em tecnologia.",
+                "DATA_CADASTRO": "2026-01-01", "SCORE_MEDIO": 76.0,
+                "is_demo_seed": True, "created_by_demo": False,
+            },
+        ])
+        self._mock_aplicacoes_storage.extend([
+            {
+                "ID_APLICACAO": 1, "ID_CANDIDATO": 101, "ID_VAGA": 1,
+                "SCORE_TOTAL": 92.0, "STATUS_PROCESSO": "ENTREVISTA",
+                "DATA_APLICACAO": "2026-01-01", "is_demo_seed": True,
+            },
+            {
+                "ID_APLICACAO": 2, "ID_CANDIDATO": 102, "ID_VAGA": 1,
+                "SCORE_TOTAL": 84.0, "STATUS_PROCESSO": "EM_ANALISE",
+                "DATA_APLICACAO": "2026-01-01", "is_demo_seed": True,
+            },
+            {
+                "ID_APLICACAO": 3, "ID_CANDIDATO": 103, "ID_VAGA": 2,
+                "SCORE_TOTAL": 76.0, "STATUS_PROCESSO": "NOVO",
+                "DATA_APLICACAO": "2026-01-01", "is_demo_seed": True,
+            },
+        ])
 
     # ------------------------------------------------------------------------
     # MÉTODOS DE AUTENTICAÇÃO E GESTÃO DE ACESSO
@@ -163,46 +337,10 @@ class DatabaseManager:
     # ------------------------------------------------------------------------
     # MÉTODOS MULTI-TENANT: VAGAS & PIPELINE
     # ------------------------------------------------------------------------
-    _mock_vagas_storage = [
-        {"ID_VAGA": 1, "TITULO": "Sr. Full Stack Developer", "DEPARTAMENTO": "Engenharia de Software", "LOCALIZACAO": "Remoto", "TOTAL_CANDIDATOS": 3, "STATUS": "ATIVA", "DATA_CRIACAO": "2026-01-13", "DESCRICAO": "Desenvolvimento de aplicações web distribuídas em Python e React."},
-        {"ID_VAGA": 2, "TITULO": "Sr. Product Manager", "DEPARTAMENTO": "Produto & Estratégia", "LOCALIZACAO": "Híbrido", "TOTAL_CANDIDATOS": 1, "STATUS": "ATIVA", "DATA_CRIACAO": "2026-01-13", "DESCRICAO": "Liderança de produtos B2B SaaS."},
-        {"ID_VAGA": 3, "TITULO": "Marketing Director", "DEPARTAMENTO": "Growth & Vendas", "LOCALIZACAO": "Presencial", "TOTAL_CANDIDATOS": 0, "STATUS": "ATIVA", "DATA_CRIACAO": "2026-01-13", "DESCRICAO": "Estratégia de aquisição e branding."}
-    ]
-
-    _mock_vagas_skills = {
-        1: [
-            {"nome": "python", "peso": 5},
-            {"nome": "fastapi", "peso": 4},
-            {"nome": "docker", "peso": 3},
-            {"nome": "mysql", "peso": 3},
-            {"nome": "react", "peso": 2}
-        ],
-        2: [
-            {"nome": "scrum", "peso": 5},
-            {"nome": "product discovery", "peso": 5},
-            {"nome": "sql", "peso": 3},
-            {"nome": "growth", "peso": 4}
-        ],
-        3: [
-            {"nome": "marketing", "peso": 5},
-            {"nome": "growth", "peso": 5},
-            {"nome": "copywriting", "peso": 4}
-        ]
-    }
-
-    _mock_candidatos_storage = [
-        {"ID_CANDIDATO": 101, "ID_EMPRESA": 1, "NOME": "Lucas Cavalcanti", "EMAIL": "lucas@email.com", "TELEFONE": "(11) 98765-4321", "CIDADE_ESTADO": "São Paulo, SP", "CARGO_ATUAL": "Senior Python Engineer", "RESUMO_PROFISSIONAL": "Engenheiro de Software com 8 anos de experiência em Python, FastAPI e microsserviços.", "RESUMO_IA": "Forte aderência técnica em backend Python e arquitetura de banco de dados relacional.", "DATA_CADASTRO": "2026-01-14", "SCORE_MEDIO": 98.0},
-        {"ID_CANDIDATO": 102, "ID_EMPRESA": 1, "NOME": "Mariana Duarte", "EMAIL": "mariana@email.com", "TELEFONE": "(31) 97654-3210", "CIDADE_ESTADO": "Belo Horizonte, MG", "CARGO_ATUAL": "Full Stack Developer", "RESUMO_PROFISSIONAL": "Desenvolvedora Full Stack com foco em React, Node.js e Python.", "RESUMO_IA": "Excelente perfil generalista com proficiência comprovada em front-end e integrações.", "DATA_CADASTRO": "2026-01-14", "SCORE_MEDIO": 94.0},
-        {"ID_CANDIDATO": 103, "ID_EMPRESA": 1, "NOME": "Gabriel Siqueira", "EMAIL": "gabriel@email.com", "TELEFONE": "(41) 96543-2109", "CIDADE_ESTADO": "Curitiba, PR", "CARGO_ATUAL": "Backend Developer", "RESUMO_PROFISSIONAL": "Desenvolvedor Backend júnior/pleno com foco em APIs REST e banco de dados.", "RESUMO_IA": "Conhecimento consistente de backend, com espaço para evolução em orquestração.", "DATA_CADASTRO": "2026-01-15", "SCORE_MEDIO": 89.0},
-        {"ID_CANDIDATO": 201, "ID_EMPRESA": 1, "NOME": "Beatriz Vasconcelos", "EMAIL": "beatriz@email.com", "TELEFONE": "(21) 98877-6655", "CIDADE_ESTADO": "Rio de Janeiro, RJ", "CARGO_ATUAL": "Lead Product Manager", "RESUMO_PROFISSIONAL": "Product Manager especialista em métricas de retenção e roadmap técnico.", "RESUMO_IA": "Perfil estratégico com excelente clareza de liderança de produto.", "DATA_CADASTRO": "2026-01-15", "SCORE_MEDIO": 96.0}
-    ]
-
-    _mock_aplicacoes_storage = [
-        {"ID_APLICACAO": 1, "ID_CANDIDATO": 101, "ID_VAGA": 1, "SCORE_TOTAL": 98.0, "STATUS_PROCESSO": "ENTREVISTA", "DATA_APLICACAO": "2026-01-14"},
-        {"ID_APLICACAO": 2, "ID_CANDIDATO": 102, "ID_VAGA": 1, "SCORE_TOTAL": 94.0, "STATUS_PROCESSO": "EM_ANALISE", "DATA_APLICACAO": "2026-01-14"},
-        {"ID_APLICACAO": 3, "ID_CANDIDATO": 103, "ID_VAGA": 1, "SCORE_TOTAL": 89.0, "STATUS_PROCESSO": "NOVO", "DATA_APLICACAO": "2026-01-15"},
-        {"ID_APLICACAO": 4, "ID_CANDIDATO": 201, "ID_VAGA": 2, "SCORE_TOTAL": 96.0, "STATUS_PROCESSO": "ENTREVISTA", "DATA_APLICACAO": "2026-01-15"}
-    ]
+    _mock_vagas_storage = []
+    _mock_vagas_skills = {}
+    _mock_candidatos_storage = []
+    _mock_aplicacoes_storage = []
 
     def listar_vagas(self, id_empresa: int):
         """Retorna todas as vagas ativas de um tenant específico com contagem de candidatos."""
@@ -214,7 +352,7 @@ class DatabaseManager:
             return self._mock_vagas_storage
 
         try:
-            cursor = conn.cursor(dictionary=True)
+            cursor = self._cursor(conn, dictionary=True)
             sql = """
                 SELECT v.*, COUNT(cv.ID_APLICACAO) AS TOTAL_CANDIDATOS
                 FROM VAGAS v
@@ -229,7 +367,7 @@ class DatabaseManager:
             print(f"[DB ERRO] listar_vagas: {e}")
             return self._mock_vagas_storage
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     def cadastrar_vaga(self, id_empresa: int, id_gestor: int, titulo: str, departamento: str, localizacao: str, descricao: str, habilidades_pesos: list):
@@ -247,7 +385,9 @@ class DatabaseManager:
                 "DESCRICAO": descricao or "",
                 "STATUS": "ATIVA",
                 "TOTAL_CANDIDATOS": 0,
-                "DATA_CRIACAO": "Hoje"
+                "DATA_CRIACAO": datetime.now(timezone.utc).isoformat(),
+                "is_demo_seed": False,
+                "created_by_demo": True,
             }
             self._mock_vagas_storage.insert(0, nova_vaga)
             self._mock_vagas_skills[novo_id] = habilidades_pesos or [{"nome": "Geral", "peso": 3}]
@@ -255,28 +395,62 @@ class DatabaseManager:
 
         try:
             cursor = conn.cursor()
-            sql_vaga = """
-                INSERT INTO VAGAS (ID_EMPRESA, ID_GESTOR, TITULO, DEPARTAMENTO, LOCALIZACAO, DESCRICAO)
-                VALUES (%s, %s, %s, %s, %s, %s);
-            """
-            cursor.execute(sql_vaga, (id_empresa, id_gestor, titulo, departamento, localizacao, descricao))
-            id_vaga = cursor.lastrowid
+            if self.backend == "postgres":
+                cursor.execute(
+                    """
+                    INSERT INTO VAGAS
+                        (ID_EMPRESA, ID_GESTOR, TITULO, DEPARTAMENTO, LOCALIZACAO,
+                         DESCRICAO, CREATED_BY_DEMO)
+                    VALUES (%s, %s, %s, %s, %s, %s, TRUE)
+                    RETURNING ID_VAGA;
+                    """,
+                    (id_empresa, id_gestor, titulo, departamento, localizacao, descricao),
+                )
+                id_vaga = cursor.fetchone()[0]
+            else:
+                sql_vaga = """
+                    INSERT INTO VAGAS (ID_EMPRESA, ID_GESTOR, TITULO, DEPARTAMENTO, LOCALIZACAO, DESCRICAO)
+                    VALUES (%s, %s, %s, %s, %s, %s);
+                """
+                cursor.execute(sql_vaga, (id_empresa, id_gestor, titulo, departamento, localizacao, descricao))
+                id_vaga = cursor.lastrowid
 
             # Inserir habilidades vinculadas com pesos
             for item in habilidades_pesos:
                 nome_hab = item.get("nome", "").strip().lower()
                 peso = int(item.get("peso", 1))
 
-                cursor.execute("INSERT IGNORE INTO HABILIDADES (NOME) VALUES (%s);", (nome_hab,))
+                if self.backend == "postgres":
+                    cursor.execute(
+                        """
+                        INSERT INTO HABILIDADES (NOME, CREATED_BY_DEMO)
+                        VALUES (%s, TRUE)
+                        ON CONFLICT (NOME) DO NOTHING;
+                        """,
+                        (nome_hab,),
+                    )
+                else:
+                    cursor.execute("INSERT IGNORE INTO HABILIDADES (NOME) VALUES (%s);", (nome_hab,))
                 cursor.execute("SELECT ID_HABILIDADE FROM HABILIDADES WHERE NOME = %s;", (nome_hab,))
                 row = cursor.fetchone()
                 if row:
                     id_hab = row[0]
-                    cursor.execute("""
-                        INSERT INTO VAGA_HABILIDADE (ID_VAGA, ID_HABILIDADE, PESO)
-                        VALUES (%s, %s, %s)
-                        ON DUPLICATE KEY UPDATE PESO = VALUES(PESO);
-                    """, (id_vaga, id_hab, peso))
+                    if self.backend == "postgres":
+                        cursor.execute(
+                            """
+                            INSERT INTO VAGA_HABILIDADE (ID_VAGA, ID_HABILIDADE, PESO)
+                            VALUES (%s, %s, %s)
+                            ON CONFLICT (ID_VAGA, ID_HABILIDADE)
+                            DO UPDATE SET PESO = EXCLUDED.PESO;
+                            """,
+                            (id_vaga, id_hab, peso),
+                        )
+                    else:
+                        cursor.execute("""
+                            INSERT INTO VAGA_HABILIDADE (ID_VAGA, ID_HABILIDADE, PESO)
+                            VALUES (%s, %s, %s)
+                            ON DUPLICATE KEY UPDATE PESO = %s;
+                        """, (id_vaga, id_hab, peso, peso))
 
             conn.commit()
             cursor.close()
@@ -287,7 +461,7 @@ class DatabaseManager:
             print(f"[DB ERRO] cadastrar_vaga: {e}")
             return None
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     def obter_habilidades_vaga(self, id_vaga: int, id_empresa: int = 1):
@@ -303,7 +477,7 @@ class DatabaseManager:
             ])
 
         try:
-            cursor = conn.cursor(dictionary=True)
+            cursor = self._cursor(conn, dictionary=True)
             sql = """
                 SELECT h.NOME AS nome, vh.PESO AS peso
                 FROM VAGA_HABILIDADE vh
@@ -317,7 +491,7 @@ class DatabaseManager:
             print(f"[DB ERRO] obter_habilidades_vaga: {e}")
             return self._mock_vagas_skills.get(id_vaga, [])
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     def listar_candidatos_vaga(self, id_vaga: int, id_empresa: int):
@@ -348,7 +522,7 @@ class DatabaseManager:
             return resultado
 
         try:
-            cursor = conn.cursor(dictionary=True)
+            cursor = self._cursor(conn, dictionary=True)
             sql = """
                 SELECT c.ID_CANDIDATO, c.NOME, c.EMAIL, c.TELEFONE, c.CIDADE_ESTADO, 
                        c.CARGO_ATUAL, c.RESUMO_IA, cv.ID_APLICACAO, cv.SCORE_TOTAL, 
@@ -364,7 +538,7 @@ class DatabaseManager:
             print(f"[DB ERRO] listar_candidatos_vaga: {e}")
             return []
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     def atualizar_status_candidato_vaga(self, id_aplicacao: int, novo_status: str, id_empresa: int):  # noqa
@@ -380,12 +554,21 @@ class DatabaseManager:
 
         try:
             cursor = conn.cursor()
-            sql = """
-                UPDATE CANDIDATO_VAGA cv
-                INNER JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO
-                SET cv.STATUS_PROCESSO = %s
-                WHERE cv.ID_APLICACAO = %s AND c.ID_EMPRESA = %s;
-            """
+            if self.backend == "postgres":
+                sql = """
+                    UPDATE CANDIDATO_VAGA AS cv
+                    SET STATUS_PROCESSO = %s
+                    FROM CANDIDATO AS c
+                    WHERE cv.ID_CANDIDATO = c.ID_CANDIDATO
+                      AND cv.ID_APLICACAO = %s AND c.ID_EMPRESA = %s;
+                """
+            else:
+                sql = """
+                    UPDATE CANDIDATO_VAGA cv
+                    INNER JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO
+                    SET cv.STATUS_PROCESSO = %s
+                    WHERE cv.ID_APLICACAO = %s AND c.ID_EMPRESA = %s;
+                """
             cursor.execute(sql, (novo_status, id_aplicacao, id_empresa))
             conn.commit()
             cursor.close()
@@ -394,7 +577,7 @@ class DatabaseManager:
             print(f"[DB ERRO] atualizar_status_candidato_vaga: {e}")
             return False
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     def salvar_candidato_pipeline(self, id_empresa: int, id_vaga: int, dados_pipeline: dict):
@@ -406,7 +589,10 @@ class DatabaseManager:
         ia_info = dados_pipeline.get("analise_ia", {})
 
         nome = cand_info.get("nome", "Candidato Sem Nome").strip()
-        email = cand_info.get("email", f"candidato_{int(dados_pipeline.get('score', {}).get('score_final', 0))}@exemplo.com").strip()
+        email = cand_info.get("email") or (
+            f"demo-{int(dados_pipeline.get('score', {}).get('score_final', 0))}@example.invalid"
+        )
+        email = email.strip()
         telefone = cand_info.get("telefone", "-")
         cargo_atual = cand_info.get("cargo_atual", "Profissional Registrado")
         cidade_estado = cand_info.get("cidade_estado", "Brasil")
@@ -431,7 +617,10 @@ class DatabaseManager:
                 "RESUMO_PROFISSIONAL": resumo_prof,
                 "RESUMO_IA": resumo_ia,
                 "DATA_CADASTRO": "Hoje",
-                "SCORE_MEDIO": score_total
+                "SCORE_MEDIO": score_total,
+                "is_demo_seed": False,
+                "created_by_demo": True,
+                "created_at": datetime.now(timezone.utc).isoformat(),
             }
             self._mock_candidatos_storage.insert(0, novo_candidato)
 
@@ -442,7 +631,10 @@ class DatabaseManager:
                 "ID_VAGA": id_vaga,
                 "SCORE_TOTAL": score_total,
                 "STATUS_PROCESSO": status_ats,
-                "DATA_APLICACAO": "Hoje"
+                "DATA_APLICACAO": datetime.now(timezone.utc).isoformat(),
+                "is_demo_seed": False,
+                "created_by_demo": True,
+                "created_at": datetime.now(timezone.utc).isoformat(),
             }
             self._mock_aplicacoes_storage.insert(0, nova_app)
 
@@ -456,32 +648,64 @@ class DatabaseManager:
 
         try:
             cursor = conn.cursor()
-            # 1. Inserir ou atualizar Candidato
-            sql_cand = """
-                INSERT INTO CANDIDATO (ID_EMPRESA, NOME, EMAIL, TELEFONE, CIDADE_ESTADO, CARGO_ATUAL, RESUMO_PROFISSIONAL, RESUMO_IA, LINKEDIN)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON DUPLICATE KEY UPDATE 
-                    NOME = VALUES(NOME),
-                    TELEFONE = VALUES(TELEFONE),
-                    CARGO_ATUAL = VALUES(CARGO_ATUAL),
-                    RESUMO_IA = VALUES(RESUMO_IA);
-            """
-            cursor.execute(sql_cand, (id_empresa, nome, email, telefone, cidade_estado, cargo_atual, resumo_prof, resumo_ia, linkedin))
+            if self.backend == "postgres":
+                cursor.execute(
+                    """
+                    INSERT INTO CANDIDATO
+                        (ID_EMPRESA, NOME, EMAIL, TELEFONE, CIDADE_ESTADO, CARGO_ATUAL,
+                         RESUMO_PROFISSIONAL, RESUMO_IA, LINKEDIN, CREATED_BY_DEMO)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                    ON CONFLICT (EMAIL, ID_EMPRESA) DO UPDATE SET
+                        NOME = EXCLUDED.NOME,
+                        TELEFONE = EXCLUDED.TELEFONE,
+                        CARGO_ATUAL = EXCLUDED.CARGO_ATUAL,
+                        RESUMO_IA = EXCLUDED.RESUMO_IA;
+                    """,
+                    (id_empresa, nome, email, telefone, cidade_estado, cargo_atual,
+                     resumo_prof, resumo_ia, linkedin),
+                )
+            else:
+                # 1. Inserir ou atualizar Candidato
+                sql_cand = """
+                    INSERT INTO CANDIDATO (ID_EMPRESA, NOME, EMAIL, TELEFONE, CIDADE_ESTADO, CARGO_ATUAL, RESUMO_PROFISSIONAL, RESUMO_IA, LINKEDIN)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    ON DUPLICATE KEY UPDATE
+                        NOME = %s, TELEFONE = %s, CARGO_ATUAL = %s, RESUMO_IA = %s;
+                """
+                cursor.execute(
+                    sql_cand,
+                    (id_empresa, nome, email, telefone, cidade_estado, cargo_atual,
+                     resumo_prof, resumo_ia, linkedin, nome, telefone, cargo_atual, resumo_ia),
+                )
             
             cursor.execute("SELECT ID_CANDIDATO FROM CANDIDATO WHERE ID_EMPRESA = %s AND EMAIL = %s LIMIT 1;", (id_empresa, email))
             row = cursor.fetchone()
             id_candidato = row[0] if row else cursor.lastrowid
 
             # 2. Inserir ou atualizar Aplicação na Vaga
-            sql_app = """
-                INSERT INTO CANDIDATO_VAGA (ID_CANDIDATO, ID_VAGA, SCORE_TOTAL, STATUS_PROCESSO)
-                VALUES (%s, %s, %s, %s)
-                ON DUPLICATE KEY UPDATE 
-                    SCORE_TOTAL = VALUES(SCORE_TOTAL),
-                    STATUS_PROCESSO = VALUES(STATUS_PROCESSO);
-            """
-            cursor.execute(sql_app, (id_candidato, id_vaga, score_total, status_ats))
-            id_aplicacao = cursor.lastrowid
+            if self.backend == "postgres":
+                cursor.execute(
+                    """
+                    INSERT INTO CANDIDATO_VAGA
+                        (ID_CANDIDATO, ID_VAGA, SCORE_TOTAL, STATUS_PROCESSO, CREATED_BY_DEMO)
+                    VALUES (%s, %s, %s, %s, TRUE)
+                    ON CONFLICT (ID_CANDIDATO, ID_VAGA) DO UPDATE SET
+                        SCORE_TOTAL = EXCLUDED.SCORE_TOTAL,
+                        STATUS_PROCESSO = EXCLUDED.STATUS_PROCESSO
+                    RETURNING ID_APLICACAO;
+                    """,
+                    (id_candidato, id_vaga, score_total, status_ats),
+                )
+                id_aplicacao = cursor.fetchone()[0]
+            else:
+                sql_app = """
+                    INSERT INTO CANDIDATO_VAGA (ID_CANDIDATO, ID_VAGA, SCORE_TOTAL, STATUS_PROCESSO)
+                    VALUES (%s, %s, %s, %s)
+                    ON DUPLICATE KEY UPDATE
+                        SCORE_TOTAL = %s, STATUS_PROCESSO = %s;
+                """
+                cursor.execute(sql_app, (id_candidato, id_vaga, score_total, status_ats, score_total, status_ats))
+                id_aplicacao = cursor.lastrowid
 
             conn.commit()
             cursor.close()
@@ -498,7 +722,7 @@ class DatabaseManager:
             print(f"[DB ERRO] salvar_candidato_pipeline: {e}")
             return {"sucesso": False, "erro": str(e)}
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     # ------------------------------------------------------------------------
@@ -515,7 +739,7 @@ class DatabaseManager:
             return lista
 
         try:
-            cursor = conn.cursor(dictionary=True)
+            cursor = self._cursor(conn, dictionary=True)
             sql = """
                 SELECT c.ID_CANDIDATO, c.NOME, c.EMAIL, c.TELEFONE, c.CIDADE_ESTADO, 
                        c.CARGO_ATUAL, c.RESUMO_PROFISSIONAL, c.DATA_CADASTRO,
@@ -537,7 +761,7 @@ class DatabaseManager:
             print(f"[DB ERRO] listar_banco_talentos: {e}")
             return self._mock_candidatos_storage
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     # ------------------------------------------------------------------------
@@ -561,7 +785,7 @@ class DatabaseManager:
             }
 
         try:
-            cursor = conn.cursor(dictionary=True)
+            cursor = self._cursor(conn, dictionary=True)
             cursor.execute("SELECT COUNT(*) AS cnt FROM CANDIDATO_VAGA cv JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO WHERE c.ID_EMPRESA = %s;", (id_empresa,))
             total_apps = cursor.fetchone()["cnt"]
 
@@ -586,24 +810,76 @@ class DatabaseManager:
         except Exception as e:
             print(f"[DB ERRO] obter_metricas_dashboard: {e}")
             return {
-                "total_curriculos": "4",
-                "lixo_sanitizado": "1",
-                "extraidos_sucesso": "4",
-                "processados_sucesso": "2",
-                "horas_economizadas": "24 hrs",
-                "total_vagas": 3,
-                "total_talentos": 4
+                "total_curriculos": "3",
+                "lixo_sanitizado": "0",
+                "extraidos_sucesso": "3",
+                "processados_sucesso": "1",
+                "horas_economizadas": "6 hrs",
+                "total_vagas": 2,
+                "total_talentos": 3
             }
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
-    _mock_audit_logs = [
-        {"ID_LOG": 1, "ID_EMPRESA": 1, "ID_GESTOR": 1, "NOME_GESTOR": "Renata Silva", "ACAO": "SISTEMA_INICIALIZADO", "DETALHES": "Modo corporativo ativo com isolamento multi-tenant.", "IP_ORIGEM": "127.0.0.1", "DATA_REGISTRO": "2026-01-13 09:00:00"}
-    ]
+    _mock_audit_logs = []
+
+    def registrar_acesso_demo(self):
+        """Armazena somente contagem diária agregada, sem IP nem identidade."""
+        if self.backend != "postgres":
+            return None
+        conn = self.obter_conexao()
+        try:
+            cursor = self._cursor(conn, dictionary=True)
+            cursor.execute(
+                """
+                INSERT INTO DEMO_ACCESS_DAILY (ACCESS_DATE, HIT_COUNT)
+                VALUES (CURRENT_DATE, 1)
+                ON CONFLICT (ACCESS_DATE)
+                DO UPDATE SET HIT_COUNT = DEMO_ACCESS_DAILY.HIT_COUNT + 1
+                RETURNING HIT_COUNT;
+                """
+            )
+            hit_count = cursor.fetchone()["hit_count"]
+            conn.commit()
+            return int(hit_count)
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            if self._is_connected(conn):
+                conn.close()
+
+    def reivindicar_notificacao_acesso_demo(self):
+        """Marca atomicamente uma única notificação diária como enviada."""
+        if self.backend != "postgres":
+            return None
+        conn = self.obter_conexao()
+        try:
+            cursor = self._cursor(conn, dictionary=True)
+            cursor.execute(
+                """
+                UPDATE DEMO_ACCESS_DAILY
+                SET NOTIFICATION_SENT_AT = CURRENT_TIMESTAMP
+                WHERE ACCESS_DATE = CURRENT_DATE
+                  AND NOTIFICATION_SENT_AT IS NULL
+                RETURNING HIT_COUNT;
+                """
+            )
+            row = cursor.fetchone()
+            conn.commit()
+            return int(row["hit_count"]) if row else None
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            if self._is_connected(conn):
+                conn.close()
 
     def registrar_log_auditoria(self, id_empresa: int, id_gestor: int, acao: str, detalhes: str | None = None, ip: str | None = None):
         """Registra ação crítica para compliance corporativo e rastreabilidade."""
+        if self.demo_mode:
+            ip = None
         conn = self.obter_conexao()
         if not conn:
             # Persiste no mock em memória (antes era silenciosamente descartado)
@@ -616,21 +892,31 @@ class DatabaseManager:
                 "NOME_GESTOR": "Sistema",
                 "ACAO": acao,
                 "DETALHES": detalhes or "",
-                "IP_ORIGEM": ip or "127.0.0.1",
+                "IP_ORIGEM": ip,
                 "DATA_REGISTRO": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             })
             return
 
         try:
             cursor = conn.cursor()
-            sql = "INSERT INTO AUDIT_LOGS (ID_EMPRESA, ID_GESTOR, ACAO, DETALHES, IP_ORIGEM) VALUES (%s, %s, %s, %s, %s)"
-            cursor.execute(sql, (id_empresa, id_gestor, acao, detalhes, ip))
+            if self.backend == "postgres":
+                cursor.execute(
+                    """
+                    INSERT INTO AUDIT_LOGS
+                        (ID_EMPRESA, ID_GESTOR, ACAO, DETALHES, IP_ORIGEM, CREATED_BY_DEMO)
+                    VALUES (%s, %s, %s, %s, %s, %s);
+                    """,
+                    (id_empresa, id_gestor, acao, detalhes, ip, self.demo_mode),
+                )
+            else:
+                sql = "INSERT INTO AUDIT_LOGS (ID_EMPRESA, ID_GESTOR, ACAO, DETALHES, IP_ORIGEM) VALUES (%s, %s, %s, %s, %s)"
+                cursor.execute(sql, (id_empresa, id_gestor, acao, detalhes, ip))
             conn.commit()
             cursor.close()
         except Exception as e:
             print(f"[DB ERRO] registrar_log_auditoria: {e}")
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     def listar_logs_auditoria(self, id_empresa: int, limite: int = 20):
@@ -640,7 +926,7 @@ class DatabaseManager:
             return self._mock_audit_logs[:limite]
 
         try:
-            cursor = conn.cursor(dictionary=True)
+            cursor = self._cursor(conn, dictionary=True)
             sql = """
                 SELECT a.*, g.NOME AS NOME_GESTOR 
                 FROM AUDIT_LOGS a
@@ -655,7 +941,7 @@ class DatabaseManager:
             print(f"[DB ERRO] listar_logs_auditoria: {e}")
             return []
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     # ------------------------------------------------------------------------
@@ -668,7 +954,7 @@ class DatabaseManager:
             return self._mock_gestor(email)
 
         try:
-            cursor = conn.cursor(dictionary=True)
+            cursor = self._cursor(conn, dictionary=True)
             sql = """
                 SELECT ID_GESTOR, ID_EMPRESA, NOME, EMAIL, SENHA, CARGO
                 FROM GESTORES
@@ -681,14 +967,14 @@ class DatabaseManager:
             print(f"[DB ERRO] autenticar_gestor: {e}")
             return self._mock_gestor(email)
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     def listar_nomes_habilidades(self):
         """Retorna lista de nomes de habilidades cadastradas (usado pelas Camadas 1/2)."""
         conn = self.obter_conexao()
         if not conn:
-            return ["python", "fastapi", "django", "mysql", "docker", "react", "typescript", "aws", "node.js"]
+            return ["python", "postgresql", "docker", "product discovery", "sql"]
 
         try:
             cursor = conn.cursor()
@@ -698,19 +984,19 @@ class DatabaseManager:
             print(f"[DB ERRO] listar_nomes_habilidades: {e}")
             return ["python", "fastapi", "django", "mysql", "docker", "react"]
         finally:
-            if conn and conn.is_connected():
+            if self._is_connected(conn):
                 conn.close()
 
     def _mock_gestor(self, email: str):
-        """Mock de autenticação para desenvolvimento sem MySQL."""
+        """Usuário de serviço fictício para ambientes locais sem banco."""
         mock_users = {
-            "renata@cakalabs.com": {
+            "demo@example.invalid": {
                 "ID_GESTOR": 1,
                 "ID_EMPRESA": 1,
-                "NOME": "Renata Silva",
-                "EMAIL": "renata@cakalabs.com",
-                "SENHA": "scrypt:32768:8:1$x1jQ49i0XvgUPDxj$8d99db20e075e414dd948128d11015c07a5ada587fb264fcedb880170a26cdf80028bf3f1619042495ccdf56ab7bbdd83d54552da645b7d709c988ec8bb5bec3",
-                "CARGO": "Sr. Talent Acquisition"
+                "NOME": "Recrutador Demo",
+                "EMAIL": "demo@example.invalid",
+                "SENHA": "disabled-demo-login",
+                "CARGO": "Demonstração"
             }
         }
         return mock_users.get(email)

@@ -6,9 +6,12 @@ Autor: Arthur Carvalho / CakaLabs
 ============================================================================
 """
 
+import os
+
 from flask import Flask
 from config import Config
 from database.database import db_manager
+from engine.camadadois import has_usable_gemini_key
 
 # Importar Blueprints Modulares
 from routes.auth_routes import auth_bp
@@ -24,6 +27,12 @@ def create_app(config_class=Config):
     """Fábrica de aplicação Flask modular e extensível."""
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if app.config["IS_VERCEL"]:
+        if not app.config["SECRET_KEY"]:
+            raise RuntimeError("SECRET_KEY é obrigatória no Vercel.")
+        if not app.config["SUPABASE_DB_URL"]:
+            raise RuntimeError("SUPABASE_DB_URL é obrigatória no Vercel.")
+        app.config["DEMO_MODE"] = True
 
     # Registro de Blueprints
     app.register_blueprint(auth_bp)
@@ -34,11 +43,32 @@ def create_app(config_class=Config):
     app.register_blueprint(api_bp)
     app.register_blueprint(relatorios_bp)
 
+    @app.context_processor
+    def demo_banner_context():
+        return {
+            "demo_mode": app.config["DEMO_MODE"],
+            "simulated_ai": not has_usable_gemini_key(
+                app.config["GEMINI_API_KEY"]
+            ),
+        }
+
+    @app.before_request
+    def record_demo_link_access():
+        from flask import request
+
+        if (
+            app.config["DEMO_ACCESS_TRACKING_ENABLED"]
+            and request.endpoint != "static"
+        ):
+            from demo_access import record_and_notify
+
+            try:
+                record_and_notify(app.config)
+            except Exception:
+                app.logger.exception("Falha ao registrar acesso à demonstração.")
+
     # Inicializar banco de dados se conectado
-    try:
-        db_manager.iniciar_banco()
-    except Exception as e:
-        print(f"[AVISO APP] Não foi possível executar auto-inicialização do banco: {e}")
+    db_manager.iniciar_banco()
 
     return app
 
@@ -46,4 +76,8 @@ def create_app(config_class=Config):
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(
+        debug=app.config["DEBUG"],
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", app.config["PORT"])),
+    )

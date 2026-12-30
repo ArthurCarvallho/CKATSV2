@@ -81,14 +81,14 @@
               <td><strong>{{ log.NOME_GESTOR|default('Sistema') }}</strong></td>
               <td><span class="code-pill">{{ log.ACAO }}</span></td>
               <td>{{ log.DETALHES|default('-') }}</td>
-              <td><code>{{ log.IP_ORIGEM|default('127.0.0.1') }}</code></td>
+              <td><code>{{ log.IP_ORIGEM|default('-') }}</code></td>
               <td>{{ log.DATA_REGISTRO }}</td>
             </tr>
           {% endfor %}
         {% else %}
           <tr>
             <td>#1</td>
-            <td><strong>Renata Silva</strong></td>
+            <td><strong>Recrutador Demo</strong></td>
             <td><span class="code-pill">SISTEMA_INICIALIZADO</span></td>
             <td>Master Branch configurada com sucesso.</td>
             <td><code>127.0.0.1</code></td>

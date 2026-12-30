@@ -22,8 +22,30 @@ def index():
     # Obter lista de vagas ativas para a tabela e o seletor do pódio
     vagas = db_manager.listar_vagas(id_empresa)
     metricas = db_manager.obter_metricas_dashboard(id_empresa)
+    podio_por_vaga = {}
+    for vaga in vagas:
+        candidatos = db_manager.listar_candidatos_vaga(
+            vaga["ID_VAGA"], id_empresa
+        )
+        podio_por_vaga[str(vaga["ID_VAGA"])] = [
+            {
+                "name": candidato.get("NOME") or "Nome não informado",
+                "title": candidato.get("CARGO_ATUAL") or "Cargo não informado",
+                "location": candidato.get("CIDADE_ESTADO")
+                or "Localidade não informada",
+                "score": (
+                    float(candidato["SCORE_TOTAL"])
+                    if candidato.get("SCORE_TOTAL") is not None
+                    else None
+                ),
+                "status": candidato.get("STATUS_PROCESSO")
+                or "Etapa não informada",
+                "summary": candidato.get("RESUMO_IA") or "",
+            }
+            for candidato in candidatos[:3]
+        ]
 
-    nome_gestor = session.get("nome_gestor", "Renata Silva")
+    nome_gestor = session.get("nome_gestor", "Recrutador Demo")
     iniciais = "".join([n[0] for n in nome_gestor.split()[:2]]).upper() or "RS"
 
     context = {
@@ -37,6 +59,7 @@ def index():
         "extraidos_sucesso": metricas.get("extraidos_sucesso", "0"),
         "processados_sucesso": metricas.get("processados_sucesso", "0"),
         "horas_economizadas": metricas.get("horas_economizadas", "0 hrs"),
-        "vagas": vagas
+        "vagas": vagas,
+        "podio_por_vaga": podio_por_vaga,
     }
     return render_template("dashboard.html", **context)

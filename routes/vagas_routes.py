@@ -23,7 +23,7 @@ def index():
         "vagas/index.html",
         active_page="vagas",
         vagas=vagas,
-        recruiter_name=session.get("nome_gestor", "Renata Silva"),
+        recruiter_name=session.get("nome_gestor", "Recrutador Demo"),
         recruiter_role=session.get("cargo_gestor", "Sr. Talent Acquisition"),
         id_empresa=f"Empresa #{id_empresa}"
     )
@@ -82,7 +82,7 @@ def cadastrar():
     return render_template(
         "vagas/cadastrar.html",
         active_page="vagas",
-        recruiter_name=session.get("nome_gestor", "Renata Silva"),
+        recruiter_name=session.get("nome_gestor", "Recrutador Demo"),
         recruiter_role=session.get("cargo_gestor", "Sr. Talent Acquisition"),
         id_empresa=f"Empresa #{id_empresa}"
     )
@@ -124,7 +124,7 @@ def pipeline(id_vaga: int):
         vaga=vaga_atual,
         kanban=kanban,
         total_candidatos=len(candidatos),
-        recruiter_name=session.get("nome_gestor", "Renata Silva"),
+        recruiter_name=session.get("nome_gestor", "Recrutador Demo"),
         recruiter_role=session.get("cargo_gestor", "Sr. Talent Acquisition"),
         id_empresa=f"Empresa #{id_empresa}"
     )

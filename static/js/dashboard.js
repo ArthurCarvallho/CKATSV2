@@ -12,204 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1. ESTADO DA APLICAÇÃO (State Management)
   // ------------------------------------------------------------------------
   const AppState = {
-    activeJobId: 'vaga-1',
-    jobs: {
-      'vaga-1': {
-        id: '#0798D3',
-        title: 'Sr. Full Stack Developer',
-        department: 'Engenharia de Software',
-        candidatesCount: 142,
-        podium: [
-          {
-            id: 101,
-            name: 'Lucas Cavalcanti',
-            title: 'Senior Python & React Engineer',
-            location: 'São Paulo, SP (Remoto)',
-            match: 98,
-            status: 'Excelente',
-            statusClass: 'status-excelente',
-            avatar: 'LC',
-            avatarBg: '#0284C7',
-            skills: ['Python 3.12', 'FastAPI', 'React', 'Docker', 'PostgreSQL', 'AWS'],
-            matchedSkills: ['Python 3.12', 'FastAPI', 'React', 'Docker'],
-            experienceYears: '7 anos',
-            hardScore: 99,
-            softScore: 94,
-            expScore: 98,
-            camadaZeroOk: true,
-            summary: 'Especialista em microsserviços escaláveis, liderança técnica de squads e pipelines CI/CD de alto volume.'
-          },
-          {
-            id: 102,
-            name: 'Mariana Duarte',
-            title: 'Full Stack Web Developer',
-            location: 'Belo Horizonte, MG (Híbrido)',
-            match: 94,
-            status: 'Excelente',
-            statusClass: 'status-excelente',
-            avatar: 'MD',
-            avatarBg: '#059669',
-            skills: ['Python', 'Django', 'TypeScript', 'Node.js', 'MySQL', 'GCP'],
-            matchedSkills: ['Python', 'TypeScript', 'Node.js', 'MySQL'],
-            experienceYears: '5 anos',
-            hardScore: 95,
-            softScore: 92,
-            expScore: 93,
-            camadaZeroOk: true,
-            summary: 'Sólida experiência no ecossistema Python/TypeScript e construção de APIs RESTful integradas a mensageria.'
-          },
-          {
-            id: 103,
-            name: 'Gabriel Siqueira',
-            title: 'Backend Developer (Python/Go)',
-            location: 'Curitiba, PR (Remoto)',
-            match: 89,
-            status: 'Promissor',
-            statusClass: 'status-promissor',
-            avatar: 'GS',
-            avatarBg: '#D97706',
-            skills: ['Python', 'Golang', 'FastAPI', 'Redis', 'Docker', 'Kubernetes'],
-            matchedSkills: ['Python', 'FastAPI', 'Docker'],
-            experienceYears: '4 anos',
-            hardScore: 90,
-            softScore: 86,
-            expScore: 88,
-            camadaZeroOk: true,
-            summary: 'Foco em performance de banco de dados e arquitetura orientada a eventos. Boa proficiência em concorrência.'
-          }
-        ]
-      },
-      'vaga-2': {
-        id: '#0798D4',
-        title: 'Sr. Product Manager',
-        department: 'Produto & Estratégia',
-        candidatesCount: 88,
-        podium: [
-          {
-            id: 201,
-            name: 'Beatriz Vasconcelos',
-            title: 'Lead Product Manager - SaaS B2B',
-            location: 'Rio de Janeiro, RJ (Remoto)',
-            match: 96,
-            status: 'Excelente',
-            statusClass: 'status-excelente',
-            avatar: 'BV',
-            avatarBg: '#0284C7',
-            skills: ['Product Discovery', 'Scrum', 'Data Analytics', 'OKR', 'Figma', 'Mixpanel'],
-            matchedSkills: ['Product Discovery', 'Data Analytics', 'OKR', 'Scrum'],
-            experienceYears: '8 anos',
-            hardScore: 97,
-            softScore: 96,
-            expScore: 95,
-            camadaZeroOk: true,
-            summary: 'Histórico comprovado em aumento de retenção e lançamentos de módulos enterprise para RH e FinTech.'
-          },
-          {
-            id: 202,
-            name: 'Felipe Alencar',
-            title: 'Senior PM / Agile Coach',
-            location: 'São Paulo, SP (Presencial)',
-            match: 91,
-            status: 'Excelente',
-            statusClass: 'status-excelente',
-            avatar: 'FA',
-            avatarBg: '#059669',
-            skills: ['Roadmapping', 'User Research', 'SQL', 'Jira', 'Growth'],
-            matchedSkills: ['Roadmapping', 'User Research', 'SQL'],
-            experienceYears: '6 anos',
-            hardScore: 92,
-            softScore: 89,
-            expScore: 91,
-            camadaZeroOk: true,
-            summary: 'Focado em métricas norte-estrela e alinhamento executivo entre squads de engenharia e stakeholders.'
-          },
-          {
-            id: 203,
-            name: 'Camila Peixoto',
-            title: 'Product Owner & UX Specialist',
-            location: 'Florianópolis, SC (Remoto)',
-            match: 86,
-            status: 'Requer Análise',
-            statusClass: 'status-analise',
-            avatar: 'CP',
-            avatarBg: '#D97706',
-            skills: ['Product Design', 'Analytics', 'Agile', 'B2B Workflow'],
-            matchedSkills: ['Product Design', 'Agile'],
-            experienceYears: '3.5 anos',
-            hardScore: 85,
-            softScore: 88,
-            expScore: 84,
-            camadaZeroOk: true,
-            summary: 'Transição recente de Product Designer para PM. Grande domínio visual e de fluxos de usuário.'
-          }
-        ]
-      },
-      'vaga-3': {
-        id: '#0798D5',
-        title: 'Marketing Director',
-        department: 'Growth & Vendas',
-        candidatesCount: 65,
-        podium: [
-          {
-            id: 301,
-            name: 'Rodrigo Medeiros',
-            title: 'Head of Growth & Demand Gen',
-            location: 'São Paulo, SP (Híbrido)',
-            match: 95,
-            status: 'Excelente',
-            statusClass: 'status-excelente',
-            avatar: 'RM',
-            avatarBg: '#0284C7',
-            skills: ['Performance Marketing', 'Inbound', 'Hubspot', 'SEO', 'Leadership', 'CAC/LTV'],
-            matchedSkills: ['Performance Marketing', 'Hubspot', 'CAC/LTV', 'SEO'],
-            experienceYears: '9 anos',
-            hardScore: 96,
-            softScore: 93,
-            expScore: 96,
-            camadaZeroOk: true,
-            summary: 'Gestão de orçamentos de R$ 500k/mês com foco em tração B2B de tickets médios e altos.'
-          },
-          {
-            id: 302,
-            name: 'Juliana Prado',
-            title: 'Marketing Strategist',
-            location: 'Campinas, SP (Remoto)',
-            match: 88,
-            status: 'Promissor',
-            statusClass: 'status-promissor',
-            avatar: 'JP',
-            avatarBg: '#059669',
-            skills: ['Content Strategy', 'Branding', 'Analytics', 'Google Ads'],
-            matchedSkills: ['Branding', 'Analytics', 'Google Ads'],
-            experienceYears: '5 anos',
-            hardScore: 89,
-            softScore: 90,
-            expScore: 86,
-            camadaZeroOk: true,
-            summary: 'Especialista em campanhas institucionais e posicionamento de autoridade no LinkedIn e mídia paga.'
-          },
-          {
-            id: 303,
-            name: 'Thiago Nogueira',
-            title: 'Growth Specialist',
-            location: 'Porto Alegre, RS (Remoto)',
-            match: 83,
-            status: 'Requer Análise',
-            statusClass: 'status-analise',
-            avatar: 'TN',
-            avatarBg: '#D97706',
-            skills: ['Growth Hacking', 'Paid Media', 'Copywriting', 'Zapier'],
-            matchedSkills: ['Growth Hacking', 'Paid Media'],
-            experienceYears: '3 anos',
-            hardScore: 84,
-            softScore: 82,
-            expScore: 81,
-            camadaZeroOk: true,
-            summary: 'Forte background em experimentos rápidos de teste A/B para topo de funil.'
-          }
-        ]
-      }
-    },
     metrics: {
       totalReceived: 5000,
       sanitizedWaste: 500,
@@ -218,6 +20,10 @@ document.addEventListener('DOMContentLoaded', () => {
       hoursSavedMonth: 120
     }
   };
+  const podiumByJob = JSON.parse(
+    document.getElementById('podium-data')?.textContent || '{}'
+  );
+  let activeCandidate = null;
 
   // ------------------------------------------------------------------------
   // 2. SISTEMA DE TOAST NOTIFICATIONS
@@ -317,85 +123,78 @@ document.addEventListener('DOMContentLoaded', () => {
   const jobSelect = document.getElementById('job-select');
 
   function renderPodium(jobKey) {
-    const jobData = AppState.jobs[jobKey];
-    if (!jobData || !podiumGrid) return;
+    if (!podiumGrid) return;
 
-    podiumGrid.innerHTML = '';
+    podiumGrid.replaceChildren();
+    const candidates = podiumByJob[String(jobKey)] || [];
+    if (!jobKey || candidates.length === 0) {
+      const emptyState = document.createElement('p');
+      emptyState.className = 'podium-empty-state';
+      emptyState.setAttribute('role', 'status');
+      emptyState.textContent = jobKey
+        ? 'Ainda não há candidatos aplicados a esta vaga.'
+        : 'Cadastre uma vaga para visualizar o pódio.';
+      podiumGrid.appendChild(emptyState);
+      return;
+    }
 
-    jobData.podium.forEach((candidato, index) => {
+    candidates.forEach((candidate, index) => {
       const rank = index + 1;
-      const rankClass = `rank-${rank}`;
-
       const card = document.createElement('div');
-      card.className = `candidate-card ${rankClass}`;
-      card.setAttribute('data-candidate-id', candidato.id);
+      card.className = `candidate-card rank-${rank}`;
 
-      const skillsHtml = candidato.skills.map(s => {
-        const isMatched = candidato.matchedSkills.includes(s);
-        return `<span class="skill-chip ${isMatched ? 'matched' : ''}">${s}</span>`;
-      }).join('');
+      const header = document.createElement('div');
+      header.className = 'candidate-header';
+      const avatarWrapper = document.createElement('div');
+      avatarWrapper.className = 'candidate-avatar-wrapper';
+      const avatar = document.createElement('div');
+      avatar.className = 'candidate-avatar';
+      avatar.textContent = String(candidate.name || '?').trim().slice(0, 2).toUpperCase();
+      const rankBadge = document.createElement('div');
+      rankBadge.className = 'rank-badge';
+      rankBadge.textContent = String(rank);
+      avatarWrapper.append(avatar, rankBadge);
 
-      card.innerHTML = `
-        <div class="candidate-header">
-          <div class="candidate-avatar-wrapper">
-            <div class="candidate-avatar" style="background-color: ${candidato.avatarBg}; color: #FFFFFF;">
-              ${candidato.avatar}
-            </div>
-            <div class="rank-badge">${rank}</div>
-          </div>
-          <div class="candidate-info">
-            <h3 class="candidate-name">${candidato.name}</h3>
-            <p class="candidate-title">${candidato.title}</p>
-            <p class="candidate-location">📍 ${candidato.location}</p>
-          </div>
-        </div>
+      const info = document.createElement('div');
+      info.className = 'candidate-info';
+      const name = document.createElement('h3');
+      name.className = 'candidate-name';
+      name.textContent = candidate.name;
+      const title = document.createElement('p');
+      title.className = 'candidate-title';
+      title.textContent = candidate.title;
+      const location = document.createElement('p');
+      location.className = 'candidate-location';
+      location.textContent = `📍 ${candidate.location}`;
+      info.append(name, title, location);
+      header.append(avatarWrapper, info);
 
-        <div class="match-score-box">
-          <div class="match-percentage">${candidato.match}%</div>
-          <span class="match-formula-tag">Aderência Algorítmica</span>
-          <span class="status-pill ${candidato.statusClass}">
-            ● ${candidato.status}
-          </span>
-        </div>
+      const scoreBox = document.createElement('div');
+      scoreBox.className = 'match-score-box';
+      const score = document.createElement('div');
+      score.className = 'match-percentage';
+      score.textContent = Number.isFinite(candidate.score)
+        ? `${candidate.score.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
+        : 'Score indisponível';
+      const scoreLabel = document.createElement('span');
+      scoreLabel.className = 'match-formula-tag';
+      scoreLabel.textContent = 'Score registrado';
+      const status = document.createElement('span');
+      status.className = 'status-pill';
+      status.textContent = `● ${candidate.status}`;
+      scoreBox.append(score, scoreLabel, status);
 
-        <div class="candidate-skills">
-          ${skillsHtml}
-        </div>
+      const actions = document.createElement('div');
+      actions.className = 'candidate-card-actions';
+      const detailsButton = document.createElement('button');
+      detailsButton.type = 'button';
+      detailsButton.className = 'btn-dossie';
+      detailsButton.textContent = '📄 Ver Dossiê';
+      detailsButton.addEventListener('click', () => openCandidateDossie(candidate));
+      actions.appendChild(detailsButton);
 
-        <div class="candidate-card-actions">
-          <button type="button" class="btn-dossie" data-candidate-detail="${candidato.id}">
-            📄 Ver Dossiê
-          </button>
-          <button type="button" class="btn-move" data-candidate-action="advance" data-candidate-id="${candidato.id}">
-            Mover Etapa ➔
-          </button>
-        </div>
-      `;
-
+      card.append(header, scoreBox, actions);
       podiumGrid.appendChild(card);
-    });
-
-    // Re-vincular eventos de clique nos novos botões gerados
-    attachCandidateCardEvents();
-  }
-
-  function attachCandidateCardEvents() {
-    // Abertura de Dossiê
-    document.querySelectorAll('[data-candidate-detail]').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const candId = parseInt(btn.getAttribute('data-candidate-detail'), 10);
-        openCandidateDossie(candId);
-      });
-    });
-
-    // Mover de etapa
-    document.querySelectorAll('[data-candidate-action="advance"]').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const candId = btn.getAttribute('data-candidate-id');
-        showToast(`Candidato #${candId} movido para etapa de Entrevista Técnica!`, 'success');
-      });
     });
   }
 
@@ -403,48 +202,26 @@ document.addEventListener('DOMContentLoaded', () => {
   if (jobSelect) {
     jobSelect.addEventListener('change', (e) => {
       const selectedJob = e.target.value;
-      AppState.activeJobId = selectedJob;
       renderPodium(selectedJob);
-      showToast(`Exibindo ranqueamento da vaga: ${AppState.jobs[selectedJob].title}`, 'info');
+      showToast('Pódio da vaga atualizado.', 'info');
     });
   }
 
   // ------------------------------------------------------------------------
   // 5. DOSSIÊ DETALHADO DO CANDIDATO
   // ------------------------------------------------------------------------
-  function openCandidateDossie(candidateId) {
-    let candidate = null;
-    for (const key in AppState.jobs) {
-      const found = AppState.jobs[key].podium.find(c => c.id === candidateId);
-      if (found) {
-        candidate = found;
-        break;
-      }
-    }
-
-    if (!candidate) {
-      showToast('Candidato não localizado.', 'error');
-      return;
-    }
-
+  function openCandidateDossie(candidate) {
     const modal = document.getElementById('modal-dossie');
     if (!modal) return;
 
     document.getElementById('dossie-name').textContent = candidate.name;
     document.getElementById('dossie-title').textContent = candidate.title;
-    document.getElementById('dossie-location').textContent = `📍 ${candidate.location} • Experiência: ${candidate.experienceYears}`;
-    document.getElementById('dossie-match').textContent = `${candidate.match}%`;
-    document.getElementById('dossie-hard').textContent = `${candidate.hardScore}%`;
-    document.getElementById('dossie-soft').textContent = `${candidate.softScore}%`;
-    document.getElementById('dossie-exp').textContent = `${candidate.expScore}%`;
-    document.getElementById('dossie-summary').textContent = candidate.summary;
-
-    const skillsContainer = document.getElementById('dossie-skills');
-    if (skillsContainer) {
-      skillsContainer.innerHTML = candidate.skills.map(s => 
-        `<span class="skill-chip ${candidate.matchedSkills.includes(s) ? 'matched' : ''}">${s}</span>`
-      ).join('');
-    }
+    document.getElementById('dossie-location').textContent = `📍 ${candidate.location}`;
+    document.getElementById('dossie-match').textContent = Number.isFinite(candidate.score)
+      ? `${candidate.score.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
+      : 'Score indisponível';
+    document.getElementById('dossie-summary').textContent =
+      candidate.summary || 'Resumo não informado.';
 
     openModal('modal-dossie');
   }
@@ -555,13 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (uploadProgressBar) uploadProgressBar.style.width = '0%';
           if (sanitizerFeedback) sanitizerFeedback.style.display = 'none';
 
-          // Recarregar dados se estiver no Cockpit ou Pipeline
-          if (typeof renderPodium === 'function') {
-            fetchPodium(AppState.selectedVagaId || idVaga);
-          }
-          if (window.location.pathname.includes('/vagas/') && window.location.pathname.includes('/pipeline')) {
-            window.location.reload();
-          }
+          window.location.reload();
         }, 1200);
 
       } else {
@@ -745,30 +516,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ------------------------------------------------------------------------
-  // 9. BOTÕES DE AÇÃO NA TABELA DE VAGAS ATIVAS
-  // ------------------------------------------------------------------------
-  document.querySelectorAll('[data-analyze-job]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const jobId = btn.getAttribute('data-analyze-job');
-      
-      if (jobSelect) {
-        jobSelect.value = jobId;
-        AppState.activeJobId = jobId;
-        renderPodium(jobId);
-      }
-
-      // Scroll suave até o Pódio
-      const podiumSection = document.getElementById('section-podium');
-      if (podiumSection) {
-        podiumSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-
-      showToast(`Ranqueamento ativado para: ${AppState.jobs[jobId]?.title || 'Vaga Selecionada'}`, 'success');
-    });
-  });
-
-  // ------------------------------------------------------------------------
   // 10. BUSCA GLOBAL EM TEMPO REAL
   // ------------------------------------------------------------------------
   const globalSearch = document.getElementById('global-search');
@@ -794,7 +541,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ------------------------------------------------------------------------
   // 11. INICIALIZAÇÃO GERAL
   // ------------------------------------------------------------------------
-  renderPodium(AppState.activeJobId);
+  renderPodium(jobSelect ? jobSelect.value : '');
   initROIChart();
   updateTelemetryDOM();
 

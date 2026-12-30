@@ -105,7 +105,7 @@
               {{ recruiter_initials|default('RS') }}
             </div>
             <div class="user-meta">
-              <span class="user-name">{{ recruiter_name|default('Renata Silva') }}</span>
+              <span class="user-name">{{ recruiter_name|default('Recrutador Demo') }}</span>
               <span class="user-role">{{ recruiter_role|default('Sr. Talent Acquisition') }} • {{ id_empresa|default('Empresa #1') }}</span>
             </div>
             <a href="{{ url_for('auth.logout') }}" style="font-size: 0.8rem; margin-left: 8px; color: var(--text-muted);" title="Sair do Sistema">🚪</a>
@@ -131,6 +131,12 @@
 
       <!-- CONTEÚDO ESPECÍFICO DA PÁGINA -->
       <main class="page-content" style="padding-top: 10px;">
+        {% if demo_mode or simulated_ai %}
+        <div class="alert alert-info" role="status" style="margin-bottom: 16px;">
+          {% if demo_mode %}Modo demonstração: os registros de exemplo são fictícios.{% endif %}
+          {% if simulated_ai %}Sem chave de IA: avaliações geradas são simulações fictícias e não usam serviço externo.{% endif %}
+        </div>
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
     </div>

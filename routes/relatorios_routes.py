@@ -29,7 +29,7 @@ def index():
         "relatorios/index.html",
         active_page="relatorios",
         vagas=vagas,
-        recruiter_name=session.get("nome_gestor", "Renata Silva"),
+        recruiter_name=session.get("nome_gestor", "Recrutador Demo"),
         recruiter_role=session.get("cargo_gestor", "Sr. Talent Acquisition"),
         id_empresa=f"Empresa #{id_empresa}"
     )

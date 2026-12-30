@@ -94,22 +94,24 @@
         <select id="job-select" class="job-select">
           {% if vagas %}
             {% for v in vagas %}
-              <option value="vaga-{{ v.ID_VAGA }}" {% if loop.first %}selected{% endif %}>
+              <option value="{{ v.ID_VAGA }}" {% if loop.first %}selected{% endif %}>
                 {{ v.TITULO }} (ID: #{{ v.ID_VAGA }})
               </option>
             {% endfor %}
           {% else %}
-            <option value="vaga-1" selected>Sr. Full Stack Developer (ID: #0798D3)</option>
-            <option value="vaga-2">Sr. Product Manager (ID: #0798D4)</option>
-            <option value="vaga-3">Marketing Director (ID: #0798D5)</option>
+            <option value="" selected>Nenhuma vaga cadastrada</option>
           {% endif %}
         </select>
       </div>
     </div>
 
-    <!-- Grid do Pódio (Gerado Dinamicamente via JS) -->
+    <script id="podium-data" type="application/json">{{ podio_por_vaga|tojson }}</script>
     <div class="podium-grid" id="podium-grid">
-      <!-- Renderizado via static/js/dashboard.js -->
+      {% if not vagas %}
+        <p class="podium-empty-state" role="status">Cadastre uma vaga para visualizar o pódio.</p>
+      {% elif not podio_por_vaga.get(vagas[0].ID_VAGA|string) %}
+        <p class="podium-empty-state" role="status">Ainda não há candidatos aplicados a esta vaga.</p>
+      {% endif %}
     </div>
   </div>
 </section>
@@ -258,14 +260,7 @@
             {% endfor %}
           {% else %}
             <tr>
-              <td class="job-title-cell">Sr. Product Manager</td>
-              <td>Organism / Growth</td>
-              <td>Remoto</td>
-              <td><span class="code-pill">#0798D4</span></td>
-              <td><span class="badge-active">● Active</span></td>
-              <td style="text-align: right;">
-                <button type="button" class="btn-table-action" data-analyze-job="vaga-2">Analyze Matches</button>
-              </td>
+              <td colspan="6">Nenhuma vaga cadastrada.</td>
             </tr>
           {% endif %}
         </tbody>
@@ -279,38 +274,29 @@
   <div class="modal-box">
     <div class="modal-header">
       <div>
-        <h3 class="modal-title" id="dossie-name">Lucas Cavalcanti</h3>
-        <p id="dossie-title" style="font-size: 0.82rem; color: var(--text-muted);">Senior Python Engineer</p>
+        <h3 class="modal-title" id="dossie-name">Perfil fictício</h3>
+        <p id="dossie-title" style="font-size: 0.82rem; color: var(--text-muted);">Cargo não informado</p>
       </div>
       <button type="button" class="modal-close" data-close-modal title="Fechar Modal">✕</button>
     </div>
     <div class="modal-body">
+      <p id="dossie-location" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px;"></p>
       <div class="breakdown-grid">
         <div class="breakdown-box">
-          <div class="breakdown-value" id="dossie-match">98%</div>
+          <div class="breakdown-value" id="dossie-match">—</div>
           <div class="breakdown-label">Match Geral</div>
-        </div>
-        <div class="breakdown-box">
-          <div class="breakdown-value" id="dossie-hard">99%</div>
-          <div class="breakdown-label">Hard Skills</div>
-        </div>
-        <div class="breakdown-box">
-          <div class="breakdown-value" id="dossie-soft">94%</div>
-          <div class="breakdown-label">Soft Skills</div>
         </div>
       </div>
       <div style="margin-top: 16px;">
-        <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 6px;">🧠 Resumo Extraído via Heurística</h4>
+        <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 6px;">🧠 Resumo registrado</h4>
         <p id="dossie-summary" style="font-size: 0.84rem; color: var(--text-secondary); line-height: 1.6; background-color: var(--bg-surface-subtle); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);"></p>
       </div>
       <div style="margin-top: 16px;">
-        <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px;">🛠️ Competências Identificadas</h4>
-        <div class="candidate-skills" id="dossie-skills"></div>
+        <p style="font-size: 0.82rem; color: var(--text-muted);">Competências detalhadas não estão disponíveis nos dados desta vaga.</p>
       </div>
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" data-close-modal>Fechar</button>
-      <button type="button" class="btn btn-primary" onclick="alert('Convidando candidato para próxima etapa...')">✉️ Convidar para Entrevista</button>
     </div>
   </div>
 </div>

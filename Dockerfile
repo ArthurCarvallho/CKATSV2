@@ -7,6 +7,7 @@ WORKDIR /app
 # Variáveis de ambiente para o Python
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV PORT=5000
 
 # Instalar dependências de sistema necessárias para a Camada 0 (OCR e extração de PDF)
 # tesseract-ocr: Extração de texto de imagens
@@ -35,4 +36,4 @@ EXPOSE 5000
 
 # Comando para rodar a aplicação em produção via Gunicorn
 # Bind na porta 5000, escutando todas as interfaces (0.0.0.0)
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "3", "--timeout", "120", "app:app"]
+CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 3 --timeout 120 app:app"]

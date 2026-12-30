@@ -6,7 +6,7 @@ Endpoints JSON para Kanban, Lazy Loading de IA e Telemetria
 """
 
 import os
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, current_app, request, jsonify, session
 from werkzeug.utils import secure_filename
 from database.database import db_manager
 from routes.auth_routes import login_required
@@ -17,9 +17,6 @@ api_bp = Blueprint("api", __name__, url_prefix="/api")
 # Instância do Pipeline de 4 Camadas
 orquestrador = PipelineOrquestrador()
 
-UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads")
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
 
 @api_bp.route("/upload-cv", methods=["POST"])
 @api_bp.route("/vagas/<int:id_vaga>/upload", methods=["POST"])
@@ -29,6 +26,15 @@ def upload_curriculo(id_vaga: int | None = None):
     Recebe um ou múltiplos arquivos de currículo (PDF/DOCX/PNG),
     executa o Pipeline de 4 Camadas e persiste o candidato na vaga.
     """
+    if current_app.config["DEMO_MODE"] or current_app.config["IS_VERCEL"]:
+        return jsonify({
+            "sucesso": False,
+            "mensagem": (
+                "O modo público de demonstração não recebe nem armazena currículos. "
+                "Explore os perfis fictícios já incluídos no pipeline."
+            ),
+        }), 403
+
     id_empresa = session.get("id_empresa", 1)
     id_gestor = session.get("id_gestor", 1)
 
@@ -50,13 +56,15 @@ def upload_curriculo(id_vaga: int | None = None):
 
     processados = []
     erros = []
+    upload_folder = current_app.config["UPLOAD_FOLDER"]
+    os.makedirs(upload_folder, exist_ok=True)
 
     for arq in arquivos:
         if not arq or not arq.filename:
             continue
 
         nome_seguro = secure_filename(arq.filename)
-        caminho_salvo = os.path.join(UPLOAD_FOLDER, nome_seguro)
+        caminho_salvo = os.path.join(upload_folder, nome_seguro)
 
         try:
             arq.save(caminho_salvo)

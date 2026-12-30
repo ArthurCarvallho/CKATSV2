@@ -40,7 +40,7 @@ def index():
         "configuracoes/index.html",
         active_page="configuracoes",
         logs=logs,
-        recruiter_name=session.get("nome_gestor", "Renata Silva"),
+        recruiter_name=session.get("nome_gestor", "Recrutador Demo"),
         recruiter_role=session.get("cargo_gestor", "Sr. Talent Acquisition"),
         id_empresa=f"Empresa #{id_empresa}"
     )

@@ -6,7 +6,7 @@ Verificação Real de Credenciais, Hash de Senha e Trilha de Auditoria
 """
 
 from functools import wraps
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
+from flask import Blueprint, current_app, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.security import check_password_hash
 from database.database import db_manager
 
@@ -37,6 +37,18 @@ def login():
         return redirect(url_for("dashboard.index"))
 
     if request.method == "POST":
+        if current_app.config["DEMO_MODE"] and request.form.get("demo_access") == "1":
+            session.clear()
+            session["id_empresa"] = 1
+            session["id_gestor"] = 1
+            session["nome_gestor"] = "Recrutador Demo"
+            session["cargo_gestor"] = "Demonstração"
+            session["email_gestor"] = "demo@example.invalid"
+            return redirect(url_for("dashboard.index"))
+
+        if current_app.config["DEMO_MODE"]:
+            return render_template("login.html")
+
         email = request.form.get("email", "").strip()
         senha = request.form.get("senha", "").strip()
         id_empresa = request.form.get("id_empresa", "1")
@@ -51,9 +63,9 @@ def login():
         gestor = db_manager.autenticar_gestor(id_empresa_int, email)
 
         valido = False
-        if gestor:
-            if check_password_hash(str(gestor.get("SENHA", "")), senha):
-                valido = True
+        password_hash = str(gestor.get("SENHA", "")) if gestor else ""
+        if gestor and password_hash.count("$") >= 2:
+            valido = check_password_hash(password_hash, senha)
 
         if gestor and valido:
             # Credenciais válidas — criar sessão segura
