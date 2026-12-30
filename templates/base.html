@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CK ATS V2 - Sistema Corporativo de Triagem e Ranqueamento de Currículos">
+  <title>{% block title %}CK ATS V2 - Cockpit Corporativo{% endblock %}</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Design System CSS (Tema Claro/Escuro & Componentes) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  {% block extra_css %}{% endblock %}
+
+  <!-- Script de Inicialização de Tema (Prevenção de FOUC) -->
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- ====================================================================
+         1. SIDEBAR LATERAL (NAVEGAÇÃO PRINCIPAL)
+         ==================================================================== -->
+    <aside class="app-sidebar" aria-label="Navegação Principal">
+      <div class="sidebar-header">
+        <a href="{{ url_for('dashboard.index') }}" class="brand-logo">
+          <div class="brand-icon">CK</div>
+          <span class="brand-title">CK ATS</span>
+          <span class="brand-badge">V2.0</span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}" title="Cockpit Principal">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">Dashboard</span>
+        </a>
+        <a href="{{ url_for('vagas.index') }}" class="nav-item {% if active_page == 'vagas' %}active{% endif %}" title="Gestão de Vagas e Pipeline">
+          <span class="nav-icon">💼</span>
+          <span class="nav-text">Vagas & Pipeline</span>
+        </a>
+        <a href="{{ url_for('talentos.index') }}" class="nav-item {% if active_page == 'talentos' %}active{% endif %}" title="Banco Global de Talentos">
+          <span class="nav-icon">👥</span>
+          <span class="nav-text">Banco de Talentos</span>
+        </a>
+        <a href="{{ url_for('relatorios.index') }}" class="nav-item {% if active_page == 'relatorios' %}active{% endif %}" title="Relatórios Exportáveis">
+          <span class="nav-icon">📑</span>
+          <span class="nav-text">Relatórios</span>
+        </a>
+        <a href="{{ url_for('configuracoes.index') }}" class="nav-item {% if active_page == 'configuracoes' %}active{% endif %}" title="Preferências e Auditoria">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-text">Configurações</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-status">
+          <span class="status-dot-pulse"></span>
+          <span>Motor Ativo (Camadas 0-3)</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ====================================================================
+         2. ÁREA PRINCIPAL (MAIN CONTENT)
+         ==================================================================== -->
+    <div class="app-main">
+      
+      <!-- HEADER SUPERIOR -->
+      <header class="app-header">
+        <div class="header-left">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="global-search" class="search-input" placeholder="Buscar candidatos, vagas, habilidades..." autocomplete="off">
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="header-actions">
+            <!-- Botão Alternador de Tema Claro / Escuro -->
+            <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" title="Alternar Tema">
+              🌙
+            </button>
+
+            <!-- Ações Rápidas -->
+            <a href="{{ url_for('vagas.cadastrar') }}" class="btn btn-secondary" style="font-size: 0.82rem; padding: 7px 14px;">
+              <span>➕</span> Nova Vaga
+            </a>
+            
+            <button type="button" class="btn btn-primary" data-open-modal="modal-upload" style="font-size: 0.82rem; padding: 7px 14px;">
+              <span>📤</span> Upload CV
+            </button>
+          </div>
+
+          <!-- Perfil do Recrutador Conectado -->
+          <div class="user-profile">
+            <div class="user-avatar" title="{{ id_empresa }}">
+              {{ recruiter_initials|default('RS') }}
+            </div>
+            <div class="user-meta">
+              <span class="user-name">{{ recruiter_name|default('Recrutador Demo') }}</span>
+              <span class="user-role">{{ recruiter_role|default('Sr. Talent Acquisition') }} • {{ id_empresa|default('Empresa #1') }}</span>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" style="font-size: 0.8rem; margin-left: 8px; color: var(--text-muted);" title="Sair do Sistema">🚪</a>
+          </div>
+        </div>
+      </header>
+
+      <!-- MENSAGENS FLASH -->
+      <div class="page-content" style="padding-bottom: 0;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-container">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                  <span>{{ message }}</span>
+                  <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; cursor: pointer; color: inherit;">✕</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+      </div>
+
+      <!-- CONTEÚDO ESPECÍFICO DA PÁGINA -->
+      <main class="page-content" style="padding-top: 10px;">
+        {% if demo_mode or simulated_ai %}
+        <div class="alert alert-info" role="status" style="margin-bottom: 16px;">
+          {% if demo_mode %}Modo demonstração: os registros de exemplo são fictícios.{% endif %}
+          {% if simulated_ai %}Sem chave de IA: avaliações geradas são simulações fictícias e não usam serviço externo.{% endif %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Container Global de Toasts -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Modal Global de Upload de Currículos -->
+  <div class="modal-overlay" id="modal-upload" role="dialog" aria-modal="true" aria-labelledby="modal-upload-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-upload-title">📤 Fazer Upload de Currículos</h3>
+        <button type="button" class="modal-close" data-close-modal title="Fechar Modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-upload-cv" enctype="multipart/form-data">
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label class="form-label" for="modal-upload-vaga-select">Vaga de Destino:</label>
+            <select class="form-select" id="modal-upload-vaga-select" name="id_vaga" style="width: 100%;">
+              <option value="1">Sr. Full Stack Developer (Engenharia)</option>
+              <option value="2">Sr. Product Manager (Produto)</option>
+              <option value="3">Marketing Director (Growth)</option>
+            </select>
+          </div>
+
+          <!-- Dropzone Interativo -->
+          <div class="dropzone" id="cv-dropzone">
+            <input type="file" id="cv-file-input" name="curriculos" multiple accept=".pdf,.docx,.doc,.png,.jpg" style="display: none;">
+            <div class="dropzone-icon">📁</div>
+            <div class="dropzone-title">Arraste seus currículos aqui</div>
+            <div class="dropzone-subtitle">Suporta arquivos PDF, DOCX ou Imagens em lote • Pipeline de 4 Camadas Ativo</div>
+          </div>
+
+          <!-- Status da Camada 0 a 3 -->
+          <div class="sanitizer-status-bar" id="sanitizer-feedback" style="display: none; margin-top: 14px;">
+            <div style="flex: 1;">
+              <div id="upload-status-text" style="font-weight: 600; color: var(--brand-primary, #0284C7); margin-bottom: 6px; font-size: 0.88rem;">
+                ⚙️ Camada 0: Analisando integridade e termos bloqueados...
+              </div>
+              <div class="skill-bar-bg" style="background: var(--border-color, #E2E8F0); height: 8px; border-radius: 4px; overflow: hidden;">
+                <div class="skill-bar-fill" id="upload-progress-fill" style="width: 0%; height: 100%; background: var(--brand-primary, #0284C7); transition: width 0.3s ease;"></div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
+

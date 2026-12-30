@@ -1,0 +1,16 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: "5000"
+      APP_ENV: production
+      DEMO_MODE: ${DEMO_MODE:-true}
+      DEMO_ACCESS_TRACKING_ENABLED: ${DEMO_ACCESS_TRACKING_ENABLED:-false}
+      SECRET_KEY: ${SECRET_KEY:-}
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}

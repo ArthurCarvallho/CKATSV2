@@ -1,0 +1,11 @@
+{
+  "venvPath": ".",
+  "venv": "venv",
+  "extraPaths": [
+    ".",
+    "engine",
+    "database",
+    "routes"
+  ],
+  "pythonVersion": "3.12"
+}

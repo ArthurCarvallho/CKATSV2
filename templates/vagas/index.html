@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}CK ATS V2 - Gestão de Vagas{% endblock %}
+
+{% block content %}
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
+  <div>
+    <h1 style="font-size: 1.5rem; margin-bottom: 4px;">💼 Gestão Estratégica de Vagas</h1>
+    <p style="font-size: 0.88rem; color: var(--text-muted);">
+      Cadastre vagas, defina pesos de habilidades (1 a 5) e acesse o Pipeline Kanban.
+    </p>
+  </div>
+  <a href="{{ url_for('vagas.cadastrar') }}" class="btn btn-primary">
+    <span>➕</span> Cadastrar Nova Vaga
+  </a>
+</div>
+
+<div class="data-table-wrapper">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Título da Vaga</th>
+        <th>Departamento</th>
+        <th>Localização</th>
+        <th>Candidatos no Funil</th>
+        <th>Status</th>
+        <th style="text-align: right;">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if vagas %}
+        {% for v in vagas %}
+          <tr>
+            <td><span class="code-pill">#{{ v.ID_VAGA }}</span></td>
+            <td>
+              <strong style="color: var(--text-primary);">{{ v.TITULO }}</strong>
+            </td>
+            <td>{{ v.DEPARTAMENTO }}</td>
+            <td>{{ v.LOCALIZACAO }}</td>
+            <td>
+              <span style="font-weight: 700; color: var(--color-primary);">{{ v.TOTAL_CANDIDATOS|default(0) }} currículos</span>
+            </td>
+            <td>
+              <span class="badge-active">● {{ v.STATUS }}</span>
+            </td>
+            <td style="text-align: right;">
+              <a href="{{ url_for('vagas.pipeline', id_vaga=v.ID_VAGA) }}" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;">
+                📊 Acessar Pipeline
+              </a>
+            </td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">
+            Nenhuma vaga cadastrada no momento. Clique em "+ Cadastrar Nova Vaga".
+          </td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
