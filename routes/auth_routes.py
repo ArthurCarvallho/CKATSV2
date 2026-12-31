@@ -79,8 +79,7 @@ def login():
                 id_empresa=id_empresa_int,
                 id_gestor=int(gestor["ID_GESTOR"]),
                 acao="LOGIN_SUCESSO",
-                detalhes=f"Gestor {email} autenticado com sucesso.",
-                ip=request.remote_addr
+                detalhes=f"Gestor {email} autenticado com sucesso."
             )
 
             flash(f"Bem-vindo(a), {gestor['NOME']}!", "success")
@@ -91,8 +90,7 @@ def login():
                 id_empresa=id_empresa_int,
                 id_gestor=0,
                 acao="LOGIN_FALHA",
-                detalhes=f"Tentativa de login com e-mail: {email}. Credenciais rejeitadas.",
-                ip=request.remote_addr
+                detalhes=f"Tentativa de login com e-mail: {email}. Credenciais rejeitadas."
             )
             flash("E-mail ou senha incorretos. Verifique suas credenciais.", "danger")
             return render_template("login.html")
@@ -108,8 +106,7 @@ def logout():
             id_empresa=session.get("id_empresa", 1),
             id_gestor=int(session.get("id_gestor") or 0),
             acao="LOGOUT",
-            detalhes=f"Sessão de {session.get('nome_gestor', 'Desconhecido')} encerrada.",
-            ip=request.remote_addr
+            detalhes=f"Sessão de {session.get('nome_gestor', 'Desconhecido')} encerrada."
         )
     session.clear()
     flash("Sessão encerrada com sucesso.", "info")

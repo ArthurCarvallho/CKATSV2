@@ -176,7 +176,11 @@ python app.py
 
 Abra `http://localhost:5000` e escolha **Entrar na demonstração**. Para alterar a porta, defina `PORT`. Debug fica desligado por padrão; só é ligado com `APP_ENV=local` e `FLASK_DEBUG=1`.
 
-No modo de demonstração, uploads de currículos são recusados para não coletar documentos pessoais. Explore os perfis e aplicações sintéticos já seedados. Sem `GEMINI_API_KEY`, a Camada 2 retorna avaliações fixas fictícias sem analisar o texto nem fazer chamadas externas.
+No modo de demonstração, a aplicação é somente para leitura: cadastro de vagas, mudanças no Kanban e salvamento de configurações são recusados pelo servidor. Uploads de currículos não são aceitos. As telas e exportações da demonstração usam somente linhas marcadas como seed; os indicadores do dashboard são contagens dessas linhas, sem estimativas fixas. Os formulários de idioma e a busca global que não aplicavam filtros foram removidos.
+
+O acesso público não registra IP. Na inicialização do modo de demonstração, valores de IP legados são apagados dos registros da empresa fictícia. A tela de configurações e o CSV de auditoria não incluem essa coluna; o histórico compartilhado fica oculto na demonstração.
+
+Sem `GEMINI_API_KEY`, a Camada 2 retorna avaliações fictícias sem analisar texto nem fazer chamadas externas. Uma chave não vazia é reconhecida como configurada; falhas de inicialização ou de chamada são informadas sem expor seu valor.
 
 ## Conectar a um projeto Supabase
 

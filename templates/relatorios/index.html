@@ -9,7 +9,7 @@
             <span class="material-icon">📊</span>
             Central de Relatórios
         </h1>
-        <p class="page-subtitle">Exporte relatórios profissionais de triagem, pipeline e compliance</p>
+        <p class="page-subtitle">Baixe arquivos com os dados fictícios da demonstração.</p>
     </div>
 </div>
 
@@ -23,12 +23,12 @@
             <h3>Ranking de Triagem por Vaga</h3>
         </div>
         <p class="report-description">
-            Relatório completo com ranking dos candidatos, scores de aderência, status do pipeline e resumo da avaliação de IA.
+            Lista de perfis fictícios, pontuações de exemplo, etapas e resumos demonstrativos.
         </p>
 
         <div class="report-vaga-selector">
             <label for="vaga-select-excel">Selecione a Vaga:</label>
-            <select id="vaga-select-excel" class="report-select">
+            <select id="vaga-select-excel" class="report-select" {% if not vagas %}disabled{% endif %}>
                 {% for vaga in vagas %}
                 <option value="{{ vaga.ID_VAGA }}">{{ vaga.TITULO }} ({{ vaga.TOTAL_CANDIDATOS }} candidatos)</option>
                 {% endfor %}
@@ -36,11 +36,11 @@
         </div>
 
         <div class="report-actions">
-            <button onclick="exportarVagaExcel()" class="btn-report btn-excel">
-                <span>📗</span> Exportar Excel (.xlsx)
+            <button onclick="exportarVagaExcel()" class="btn-report btn-excel" {% if not vagas %}disabled{% endif %}>
+                <span>📗</span> Baixar planilha (.xlsx)
             </button>
-            <button onclick="exportarVagaCSV()" class="btn-report btn-csv">
-                <span>📄</span> Exportar CSV
+            <button onclick="exportarVagaCSV()" class="btn-report btn-csv" {% if not vagas %}disabled{% endif %}>
+                <span>📄</span> Baixar arquivo CSV
             </button>
         </div>
     </div>
@@ -54,53 +54,55 @@
             <h3>Banco de Talentos Completo</h3>
         </div>
         <p class="report-description">
-            Exportação do banco de talentos global da empresa com todos os candidatos, cargos, localizações e scores médios.
+            Planilha com os perfis fictícios, cargos, locais e pontuações de exemplo.
         </p>
         <div class="report-actions">
             <a href="/relatorios/talentos/excel" class="btn-report btn-excel">
-                <span>📗</span> Exportar Excel (.xlsx)
+                <span>📗</span> Baixar planilha (.xlsx)
             </a>
         </div>
     </div>
 
+    {% if not demo_mode %}
     <!-- Auditoria & Compliance -->
     <div class="report-card">
         <div class="report-card-header">
             <div class="report-icon" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">
                 <span>🔒</span>
             </div>
-            <h3>Trilha de Auditoria (Compliance)</h3>
+            <h3>Histórico de atividades</h3>
         </div>
         <p class="report-description">
-            Logs de auditoria completos para fins de compliance corporativo, LGPD e rastreabilidade de ações dos gestores.
+            Arquivo com registros de atividade.
         </p>
         <div class="report-actions">
             <a href="/relatorios/auditoria/csv" class="btn-report btn-csv">
-                <span>📄</span> Exportar Auditoria CSV
+                <span>📄</span> Baixar histórico (.csv)
             </a>
         </div>
     </div>
+    {% endif %}
 </div>
 
 <style>
     .reports-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
         gap: 24px;
         margin-top: 24px;
     }
 
     .report-card {
-        background: var(--card-bg, rgba(255, 255, 255, 0.04));
-        border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
         border-radius: 16px;
-        padding: 28px;
+        padding: clamp(18px, 3vw, 28px);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .report-card:hover {
         transform: translateY(-4px);
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        box-shadow: var(--shadow-md);
     }
 
     .report-card-header {
@@ -129,7 +131,7 @@
     }
 
     .report-description {
-        color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+        color: var(--text-secondary);
         font-size: 0.9rem;
         line-height: 1.6;
         margin-bottom: 20px;
@@ -142,15 +144,15 @@
     .report-vaga-selector label {
         display: block;
         font-size: 0.85rem;
-        color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+        color: var(--text-secondary);
         margin-bottom: 8px;
     }
 
     .report-select {
         width: 100%;
         padding: 10px 14px;
-        background: var(--input-bg, rgba(255, 255, 255, 0.06));
-        border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+        background: var(--bg-surface-subtle);
+        border: 1px solid var(--border-color);
         border-radius: 10px;
         color: var(--text-primary, #fff);
         font-size: 0.9rem;
@@ -159,12 +161,12 @@
     }
 
     .report-select:focus {
-        border-color: var(--accent-color, #667eea);
+        border-color: var(--border-focus);
     }
 
     .report-select option {
-        background: #1a1a2e;
-        color: #fff;
+        background: var(--bg-surface);
+        color: var(--text-primary);
     }
 
     .report-actions {
@@ -188,22 +190,22 @@
     }
 
     .btn-excel {
-        background: linear-gradient(135deg, #27ae60, #2ecc71);
+        background: #166534;
         color: #fff;
     }
 
     .btn-excel:hover {
-        background: linear-gradient(135deg, #219a52, #27ae60);
+        background: #14532d;
         transform: scale(1.03);
     }
 
     .btn-csv {
-        background: linear-gradient(135deg, #3498db, #2980b9);
+        background: #075985;
         color: #fff;
     }
 
     .btn-csv:hover {
-        background: linear-gradient(135deg, #2980b9, #2471a3);
+        background: #0C4A6E;
         transform: scale(1.03);
     }
 </style>

@@ -5,7 +5,7 @@ Pesquisa Rápida por Habilidades, Senioridade e Nome
 ============================================================================
 """
 
-from flask import Blueprint, render_template, request, session
+from flask import Blueprint, current_app, render_template, request, session
 from database.database import db_manager
 from routes.auth_routes import login_required
 
@@ -20,7 +20,12 @@ def index():
     termo = request.args.get("q", "").strip()
     habilidade = request.args.get("skill", "").strip()
 
-    candidatos = db_manager.listar_banco_talentos(id_empresa, termo_busca=termo, habilidade=habilidade)
+    candidatos = db_manager.listar_banco_talentos(
+        id_empresa,
+        termo_busca=termo,
+        habilidade=habilidade,
+        somente_seed=current_app.config["DEMO_MODE"],
+    )
 
     return render_template(
         "talentos/index.html",

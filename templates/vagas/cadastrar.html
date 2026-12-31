@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}CK ATS V2 - Cadastrar Nova Vaga{% endblock %}
+{% block title %}CK ATS V2 — Cadastrar vaga{% endblock %}
 
 {% block content %}
 <div style="max-width: 800px; margin: 0 auto;">
@@ -8,45 +8,50 @@
     <a href="{{ url_for('vagas.index') }}" style="font-size: 0.84rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px;">
       ← Voltar para listagem de vagas
     </a>
-    <h1 style="font-size: 1.5rem; margin-bottom: 4px;">💼 Cadastro Estratégico de Vaga</h1>
+    <h1 class="page-title">💼 Cadastrar vaga</h1>
     <p style="font-size: 0.88rem; color: var(--text-muted);">
-      Defina os requisitos e configure os <strong>Pesos das Habilidades (1 a 5)</strong> para calibrar o Motor Matemático da Camada 3.
+      Descreva a vaga e indique a importância de cada habilidade.
     </p>
   </div>
 
   <div class="card">
+    {% if demo_mode %}
+    <div class="alert alert-info" role="status">
+      Esta demonstração é somente para leitura. O cadastro de vagas está desativado.
+    </div>
+    {% else %}
     <form method="POST" action="{{ url_for('vagas.cadastrar') }}">
       
       <!-- Dados Principais da Vaga -->
       <div class="form-group">
         <label class="form-label" for="titulo">Título da Vaga *</label>
-        <input type="text" id="titulo" name="titulo" class="form-control" placeholder="Ex: Senior Python & FastAPI Engineer" required>
+        <input type="text" id="titulo" name="titulo" class="form-control" placeholder="Ex.: Pessoa desenvolvedora Python" required>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+      <div class="form-grid-two">
         <div class="form-group">
           <label class="form-label" for="departamento">Departamento / Squad</label>
-          <input type="text" id="departamento" name="departamento" class="form-control" placeholder="Ex: Engenharia de Software">
+          <input type="text" id="departamento" name="departamento" class="form-control" placeholder="Ex.: Engenharia de software">
         </div>
         <div class="form-group">
           <label class="form-label" for="localizacao">Modelo de Trabalho / Local</label>
-          <input type="text" id="localizacao" name="localizacao" class="form-control" placeholder="Ex: Remoto / São Paulo, SP">
+          <input type="text" id="localizacao" name="localizacao" class="form-control" placeholder="Ex.: Remoto ou São Paulo, SP">
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="descricao">Descrição do Cargo & Desafios</label>
-        <textarea id="descricao" name="descricao" class="form-control" rows="4" placeholder="Descreva as responsabilidades e requisitos gerais..."></textarea>
+        <label class="form-label" for="descricao">Descrição da vaga</label>
+        <textarea id="descricao" name="descricao" class="form-control" rows="4" placeholder="Descreva as responsabilidades e os requisitos..."></textarea>
       </div>
 
       <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 24px 0;">
 
-      <!-- Configuração de Habilidades e Pesos (Camada 3) -->
+      <!-- Configuração de habilidades e pesos -->
       <div style="margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
         <div>
-          <h3 style="font-size: 1.05rem;">⚖️ Ponderação de Habilidades (Motor Matemático)</h3>
+          <h3 style="font-size: 1.05rem;">⚖️ Importância das habilidades</h3>
           <span style="font-size: 0.8rem; color: var(--text-muted);">
-            Fórmula: Score = &Sigma;(Profici&ecirc;ncia &times; Peso) &divide; &Sigma;(Pesos)
+            Escolha um peso de 1 (básico) a 5 (mais importante).
           </span>
         </div>
         <button type="button" class="btn btn-secondary" id="btn-add-skill" style="font-size: 0.8rem; padding: 6px 12px;">
@@ -56,7 +61,7 @@
 
       <div id="skills-container" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;">
         <!-- Linha Padrão 1 -->
-        <div class="skill-weight-row" style="display: grid; grid-template-columns: 2fr 1fr 40px; gap: 12px; align-items: center;">
+        <div class="skill-weight-row">
           <input type="text" name="habilidade_nome[]" class="form-control" placeholder="Habilidade (ex: Python)" value="Python" required>
           <select name="habilidade_peso[]" class="form-control">
             <option value="5" selected>Peso 5 (Mandatório)</option>
@@ -65,11 +70,11 @@
             <option value="2">Peso 2 (Diferencial)</option>
             <option value="1">Peso 1 (Básico)</option>
           </select>
-          <button type="button" class="btn btn-secondary btn-remove-skill" style="padding: 9px; color: var(--color-danger);" title="Remover">✕</button>
+          <button type="button" class="btn btn-secondary btn-remove-skill" style="padding: 9px; color: var(--color-danger);" title="Remover habilidade">✕</button>
         </div>
 
         <!-- Linha Padrão 2 -->
-        <div class="skill-weight-row" style="display: grid; grid-template-columns: 2fr 1fr 40px; gap: 12px; align-items: center;">
+        <div class="skill-weight-row">
           <input type="text" name="habilidade_nome[]" class="form-control" placeholder="Habilidade (ex: MySQL)" value="MySQL" required>
           <select name="habilidade_peso[]" class="form-control">
             <option value="5">Peso 5 (Mandatório)</option>
@@ -78,11 +83,11 @@
             <option value="2">Peso 2 (Diferencial)</option>
             <option value="1">Peso 1 (Básico)</option>
           </select>
-          <button type="button" class="btn btn-secondary btn-remove-skill" style="padding: 9px; color: var(--color-danger);" title="Remover">✕</button>
+          <button type="button" class="btn btn-secondary btn-remove-skill" style="padding: 9px; color: var(--color-danger);" title="Remover habilidade">✕</button>
         </div>
 
         <!-- Linha Padrão 3 -->
-        <div class="skill-weight-row" style="display: grid; grid-template-columns: 2fr 1fr 40px; gap: 12px; align-items: center;">
+        <div class="skill-weight-row">
           <input type="text" name="habilidade_nome[]" class="form-control" placeholder="Habilidade (ex: Docker)" value="Docker" required>
           <select name="habilidade_peso[]" class="form-control">
             <option value="5">Peso 5 (Mandatório)</option>
@@ -91,19 +96,21 @@
             <option value="2">Peso 2 (Diferencial)</option>
             <option value="1">Peso 1 (Básico)</option>
           </select>
-          <button type="button" class="btn btn-secondary btn-remove-skill" style="padding: 9px; color: var(--color-danger);" title="Remover">✕</button>
+          <button type="button" class="btn btn-secondary btn-remove-skill" style="padding: 9px; color: var(--color-danger);" title="Remover habilidade">✕</button>
         </div>
       </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 12px;">
         <a href="{{ url_for('vagas.index') }}" class="btn btn-secondary">Cancelar</a>
-        <button type="submit" class="btn btn-primary">Salvar Vaga & Ativar Pipeline</button>
+        <button type="submit" class="btn btn-primary">Salvar vaga</button>
       </div>
 
     </form>
+    {% endif %}
   </div>
 </div>
 
+{% if not demo_mode %}
 <script>
 document.addEventListener("DOMContentLoaded", () => {
   const container = document.getElementById("skills-container");
@@ -112,7 +119,6 @@ document.addEventListener("DOMContentLoaded", () => {
   addBtn.addEventListener("click", () => {
     const row = document.createElement("div");
     row.className = "skill-weight-row";
-    row.style = "display: grid; grid-template-columns: 2fr 1fr 40px; gap: 12px; align-items: center;";
     row.innerHTML = `
       <input type="text" name="habilidade_nome[]" class="form-control" placeholder="Nova Habilidade (ex: React)" required>
       <select name="habilidade_peso[]" class="form-control">
@@ -122,7 +128,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <option value="2">Peso 2 (Diferencial)</option>
         <option value="1">Peso 1 (Básico)</option>
       </select>
-      <button type="button" class="btn btn-secondary btn-remove-skill" style="padding: 9px; color: var(--color-danger);" title="Remover">✕</button>
+      <button type="button" class="btn btn-secondary btn-remove-skill" style="padding: 9px; color: var(--color-danger);" title="Remover habilidade">✕</button>
     `;
     container.appendChild(row);
   });
@@ -139,4 +145,5 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 </script>
+{% endif %}
 {% endblock %}

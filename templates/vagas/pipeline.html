@@ -1,29 +1,35 @@
 {% extends "base.html" %}
 
-{% block title %}CK ATS V2 - Pipeline: {{ vaga.TITULO }}{% endblock %}
+{% block title %}CK ATS V2 — Etapas: {{ vaga.TITULO }}{% endblock %}
 
 {% block content %}
 <!-- Header do Pipeline da Vaga -->
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+<div class="pipeline-toolbar">
   <div>
     <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-      <a href="{{ url_for('vagas.index') }}" style="font-size: 0.84rem; color: var(--text-muted);">← Vagas</a>
+      <a href="{{ url_for('vagas.index') }}" style="font-size: 0.84rem; color: var(--text-muted);">← Voltar às vagas</a>
       <span style="color: var(--text-muted);">/</span>
       <h1 style="font-size: 1.4rem; margin: 0;">{{ vaga.TITULO }}</h1>
       <span class="badge-active">● {{ vaga.STATUS }}</span>
     </div>
     <p style="font-size: 0.84rem; color: var(--text-muted);">
-      {{ vaga.DEPARTAMENTO }} • {{ vaga.LOCALIZACAO }} • {{ total_candidatos }} candidatos no funil
+      {{ vaga.DEPARTAMENTO }} • {{ vaga.LOCALIZACAO }} • {{ total_candidatos }} pessoas no processo
     </p>
   </div>
 
-  <div style="display: flex; align-items: center; gap: 10px;">
-    <input type="text" id="kanban-filter" class="form-control" placeholder="Filtrar candidatos..." style="width: 220px; font-size: 0.84rem; padding: 7px 12px;">
+  <div class="pipeline-actions">
+    <input type="text" id="kanban-filter" class="form-control" placeholder="Filtrar pessoas..." aria-label="Filtrar pessoas neste quadro">
     <button type="button" class="btn btn-primary" data-open-modal="modal-upload" style="font-size: 0.84rem;">
-      <span>📤</span> Injetar Currículos
+      <span>📤</span> Enviar currículos
     </button>
   </div>
 </div>
+
+{% if demo_mode %}
+<div class="alert alert-info" role="status">
+  Demonstração somente para leitura: as etapas do quadro não podem ser alteradas.
+</div>
+{% endif %}
 
 <!-- Quadro Kanban -->
 <div class="kanban-board">
@@ -46,7 +52,7 @@
           <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }} • {{ c.CIDADE_ESTADO|default('Brasil') }}</div>
           <div class="kanban-card-actions">
             <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
-            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}" {% if demo_mode %}disabled{% endif %}>
               <option value="NOVO" selected>Novos</option>
               <option value="EM_ANALISE">Em Análise</option>
               <option value="ENTREVISTA">Entrevista</option>
@@ -59,7 +65,7 @@
     </div>
   </div>
 
-  <!-- Coluna 2: Em Análise Heurística / IA -->
+  <!-- Coluna 2: Em análise -->
   <div class="kanban-column" id="col-analise">
     <div class="kanban-column-header">
       <span class="kanban-column-title">🔍 Em Análise</span>
@@ -77,7 +83,7 @@
           <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }} • {{ c.CIDADE_ESTADO|default('Brasil') }}</div>
           <div class="kanban-card-actions">
             <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
-            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}" {% if demo_mode %}disabled{% endif %}>
               <option value="NOVO">Novos</option>
               <option value="EM_ANALISE" selected>Em Análise</option>
               <option value="ENTREVISTA">Entrevista</option>
@@ -108,7 +114,7 @@
           <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }} • {{ c.CIDADE_ESTADO|default('Brasil') }}</div>
           <div class="kanban-card-actions">
             <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
-            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}" {% if demo_mode %}disabled{% endif %}>
               <option value="NOVO">Novos</option>
               <option value="EM_ANALISE">Em Análise</option>
               <option value="ENTREVISTA" selected>Entrevista</option>
@@ -139,7 +145,7 @@
           <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }} • {{ c.CIDADE_ESTADO|default('Brasil') }}</div>
           <div class="kanban-card-actions">
             <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
-            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}" {% if demo_mode %}disabled{% endif %}>
               <option value="NOVO">Novos</option>
               <option value="EM_ANALISE">Em Análise</option>
               <option value="ENTREVISTA">Entrevista</option>
@@ -170,7 +176,7 @@
           <div class="candidate-role">{{ c.CARGO_ATUAL|default('Candidato') }}</div>
           <div class="kanban-card-actions">
             <span style="font-size: 0.75rem; color: var(--text-muted);">Mover para:</span>
-            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}">
+            <select class="stage-select" data-id-aplicacao="{{ c.ID_APLICACAO }}" {% if demo_mode %}disabled{% endif %}>
               <option value="NOVO">Novos</option>
               <option value="EM_ANALISE">Em Análise</option>
               <option value="ENTREVISTA">Entrevista</option>

@@ -5,9 +5,10 @@ Cadastro com Pesos de Habilidades (1 a 5) e Visão Kanban por Vaga
 ============================================================================
 """
 
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash, jsonify
+from flask import Blueprint, current_app, render_template, request, redirect, url_for, session, flash, jsonify
 from database.database import db_manager
 from routes.auth_routes import login_required
+from demo_access import DEMO_READ_ONLY_MESSAGE
 
 vagas_bp = Blueprint("vagas", __name__, url_prefix="/vagas")
 
@@ -17,7 +18,9 @@ vagas_bp = Blueprint("vagas", __name__, url_prefix="/vagas")
 def index():
     """Listagem de todas as vagas cadastradas no Tenant."""
     id_empresa = session.get("id_empresa", 1)
-    vagas = db_manager.listar_vagas(id_empresa)
+    vagas = db_manager.listar_vagas(
+        id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
     
     return render_template(
         "vagas/index.html",
@@ -37,6 +40,10 @@ def cadastrar():
     id_gestor = session.get("id_gestor", 1)
 
     if request.method == "POST":
+        if current_app.config["DEMO_MODE"]:
+            flash(DEMO_READ_ONLY_MESSAGE, "warning")
+            return redirect(url_for("vagas.cadastrar"))
+
         titulo = request.form.get("titulo", "").strip()
         departamento = request.form.get("departamento", "Geral").strip()
         localizacao = request.form.get("localizacao", "Remoto").strip()
@@ -72,8 +79,7 @@ def cadastrar():
             id_empresa=id_empresa,
             id_gestor=id_gestor,
             acao="CADASTRAR_VAGA",
-            detalhes=f"Vaga #{id_vaga} ({titulo}) criada com {len(habilidades_pesos)} habilidades ponderadas.",
-            ip=request.remote_addr
+            detalhes=f"Vaga #{id_vaga} ({titulo}) criada com {len(habilidades_pesos)} habilidades ponderadas."
         )
 
         flash(f"Vaga '{titulo}' cadastrada com sucesso!", "success")
@@ -95,13 +101,17 @@ def pipeline(id_vaga: int):
     id_empresa = session.get("id_empresa", 1)
     
     # Buscar detalhes da vaga
-    vagas = db_manager.listar_vagas(id_empresa)
+    vagas = db_manager.listar_vagas(
+        id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
     vaga_atual = next((v for v in vagas if v["ID_VAGA"] == id_vaga), None)
     if not vaga_atual and vagas:
         vaga_atual = vagas[0]
 
     # Obter candidatos aplicados e agrupá-los por coluna Kanban
-    candidatos = db_manager.listar_candidatos_vaga(id_vaga, id_empresa)
+    candidatos = db_manager.listar_candidatos_vaga(
+        id_vaga, id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
 
     kanban = {
         "NOVO": [],

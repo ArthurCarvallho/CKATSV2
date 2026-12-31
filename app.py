@@ -8,10 +8,10 @@ Autor: Arthur Carvalho / CakaLabs
 
 import os
 
-from flask import Flask
+from flask import Flask, session
 from config import Config
 from database.database import db_manager
-from engine.camadadois import has_usable_gemini_key
+from engine.camadadois import has_configured_gemini_key
 
 # Importar Blueprints Modulares
 from routes.auth_routes import auth_bp
@@ -47,8 +47,13 @@ def create_app(config_class=Config):
     def demo_banner_context():
         return {
             "demo_mode": app.config["DEMO_MODE"],
-            "simulated_ai": not has_usable_gemini_key(
+            "simulated_ai": not has_configured_gemini_key(
                 app.config["GEMINI_API_KEY"]
+            ),
+            "upload_vagas": (
+                db_manager.listar_vagas(session["id_empresa"])
+                if "id_empresa" in session and not app.config["DEMO_MODE"]
+                else []
             ),
         }
 
@@ -69,6 +74,8 @@ def create_app(config_class=Config):
 
     # Inicializar banco de dados se conectado
     db_manager.iniciar_banco()
+    if app.config["DEMO_MODE"]:
+        db_manager.limpar_ips_auditoria_demo(1)
 
     return app
 

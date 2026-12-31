@@ -24,18 +24,18 @@
   --text-inverse: #FFFFFF;
 
   /* Cores de Ação e Status Corporativo */
-  --color-primary: #0284C7;
-  --color-primary-hover: #0369A1;
+  --color-primary: #0369A1;
+  --color-primary-hover: #075985;
   --color-primary-light: #E0F2FE;
   
   --color-secondary: #0F172A;
   --color-secondary-hover: #1E293B;
 
-  --color-success: #059669;
+  --color-success: #047857;
   --color-success-light: #ECFDF5;
   --color-success-border: #A7F3D0;
 
-  --color-warning: #D97706;
+  --color-warning: #92400E;
   --color-warning-light: #FFFBEB;
   --color-warning-border: #FDE68A;
 
@@ -80,8 +80,8 @@
   --text-muted: #94A3B8;
   --text-inverse: #0F172A;
 
-  --color-primary: #38BDF8;
-  --color-primary-hover: #0284C7;
+  --color-primary: #0369A1;
+  --color-primary-hover: #075985;
   --color-primary-light: rgba(56, 189, 248, 0.15);
 
   --color-secondary: #E2E8F0;
@@ -177,7 +177,7 @@ a {
 .brand-icon {
   width: 36px;
   height: 36px;
-  background: linear-gradient(135deg, #0284C7 0%, #0F172A 100%);
+  background: linear-gradient(135deg, #0369A1 0%, #0F172A 100%);
   color: #FFFFFF;
   border-radius: 8px;
   display: flex;
@@ -693,6 +693,16 @@ a {
   border: 1px solid var(--border-focus);
 }
 
+[data-theme="dark"] .alert-info {
+  color: #BAE6FD;
+}
+
+[data-theme="dark"] .btn-primary {
+  background-color: #0369A1;
+  border-color: #0369A1;
+  color: #FFFFFF;
+}
+
 /* --------------------------------------------------------------------------
    8. MODAIS E TOASTS
    -------------------------------------------------------------------------- */
@@ -778,6 +788,111 @@ a {
   font-size: 0.88rem;
   font-weight: 500;
   animation: slide-in 0.3s ease;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(3, 105, 161, 0.1), transparent 32rem),
+    var(--bg-page);
+}
+
+.login-shell {
+  width: min(100%, 460px);
+}
+
+.login-card {
+  padding: clamp(24px, 6vw, 40px);
+  box-shadow: var(--shadow-lg);
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.login-brand .brand-icon {
+  width: 46px;
+  height: 46px;
+  font-size: 1.25rem;
+}
+
+.login-brand h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.login-brand span {
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+
+.login-title {
+  margin-bottom: 8px;
+  text-align: center;
+  font-size: 1.3rem;
+}
+
+.login-description {
+  margin: 0 auto 24px;
+  max-width: 34ch;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.login-notice {
+  margin-bottom: 18px;
+}
+
+.login-form {
+  margin-bottom: 20px;
+}
+
+.login-submit {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+.login-footer {
+  margin-top: 24px;
+  color: var(--text-secondary);
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+.demo-upload-notice {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-focus);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-light);
+  color: var(--text-primary);
+}
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: 16px;
+  }
+
+  .login-card {
+    padding: 24px 20px;
+  }
 }
 
 @keyframes slide-in {

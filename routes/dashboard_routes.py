@@ -5,7 +5,7 @@ Cockpit Executivo de Telemetria, Pódio e ROI
 ============================================================================
 """
 
-from flask import Blueprint, render_template, session, redirect, url_for
+from flask import Blueprint, current_app, render_template, session
 from database.database import db_manager
 from routes.auth_routes import login_required
 
@@ -20,12 +20,15 @@ def index():
     id_empresa = session.get("id_empresa", 1)
     
     # Obter lista de vagas ativas para a tabela e o seletor do pódio
-    vagas = db_manager.listar_vagas(id_empresa)
-    metricas = db_manager.obter_metricas_dashboard(id_empresa)
+    somente_seed = current_app.config["DEMO_MODE"]
+    vagas = db_manager.listar_vagas(id_empresa, somente_seed=somente_seed)
+    metricas = db_manager.obter_metricas_dashboard(
+        id_empresa, somente_seed=somente_seed
+    )
     podio_por_vaga = {}
     for vaga in vagas:
         candidatos = db_manager.listar_candidatos_vaga(
-            vaga["ID_VAGA"], id_empresa
+            vaga["ID_VAGA"], id_empresa, somente_seed=somente_seed
         )
         podio_por_vaga[str(vaga["ID_VAGA"])] = [
             {
@@ -54,11 +57,7 @@ def index():
         "recruiter_role": session.get("cargo_gestor", "Sr. Talent Acquisition"),
         "recruiter_initials": iniciais,
         "id_empresa": f"Empresa #{id_empresa}",
-        "total_curriculos": metricas.get("total_curriculos", "0"),
-        "lixo_sanitizado": metricas.get("lixo_sanitizado", "0"),
-        "extraidos_sucesso": metricas.get("extraidos_sucesso", "0"),
-        "processados_sucesso": metricas.get("processados_sucesso", "0"),
-        "horas_economizadas": metricas.get("horas_economizadas", "0 hrs"),
+        "metricas": metricas,
         "vagas": vagas,
         "podio_por_vaga": podio_por_vaga,
     }

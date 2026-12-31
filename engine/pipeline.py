@@ -17,10 +17,10 @@ from engine.camadatres import CamadaTres
 class PipelineOrquestrador:
     """Orquestrador unificado das 4 camadas de inteligência do CK ATS V2."""
 
-    def __init__(self):
+    def __init__(self, gemini_api_key: str | None = None):
         self.camada_zero = CamadaZero()
         self.camada_um = CamadaUm()
-        self.camada_dois = CamadaDois()
+        self.camada_dois = CamadaDois(gemini_api_key)
         self.camada_tres = CamadaTres()
 
     def processar_curriculo(self, caminho_arquivo: str, titulo_vaga: str = "Desenvolvedor", id_vaga: int = 1, id_empresa: int = 1, termos_bloqueados: list | None = None):

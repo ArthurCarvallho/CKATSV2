@@ -1,3 +1,8 @@
+UPDATE public.audit_logs
+SET ip_origem = NULL
+WHERE id_empresa = 1
+  AND ip_origem IS NOT NULL;
+
 CREATE OR REPLACE FUNCTION public.cleanup_demo_visitor_data()
 RETURNS INTEGER
 LANGUAGE plpgsql

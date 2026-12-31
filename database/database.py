@@ -8,6 +8,7 @@ Autor: Arthur Carvalho / CakaLabs
 
 import os
 from datetime import datetime, timezone
+from flask import current_app, has_app_context
 import mysql.connector
 from mysql.connector import pooling
 from dotenv import load_dotenv
@@ -342,30 +343,67 @@ class DatabaseManager:
     _mock_candidatos_storage = []
     _mock_aplicacoes_storage = []
 
-    def listar_vagas(self, id_empresa: int):
+    def listar_vagas(self, id_empresa: int, somente_seed: bool = False):
         """Retorna todas as vagas ativas de um tenant específico com contagem de candidatos."""
+        if somente_seed and self.backend not in {"memory", "postgres"}:
+            raise RuntimeError(
+                "A base de demonstração não identifica registros fictícios."
+            )
+
         conn = self.obter_conexao()
         if not conn:
-            # Atualiza contadores dinâmicos no mock
-            for v in self._mock_vagas_storage:
-                v["TOTAL_CANDIDATOS"] = len([a for a in self._mock_aplicacoes_storage if a["ID_VAGA"] == v["ID_VAGA"]])
-            return self._mock_vagas_storage
+            candidatos_por_id = {
+                candidato["ID_CANDIDATO"]: candidato
+                for candidato in self._mock_candidatos_storage
+                if candidato["ID_EMPRESA"] == id_empresa
+                and (not somente_seed or candidato.get("is_demo_seed", False))
+            }
+            vagas = [
+                vaga for vaga in self._mock_vagas_storage
+                if vaga["ID_EMPRESA"] == id_empresa
+                and (not somente_seed or vaga.get("is_demo_seed", False))
+            ]
+            resultados = []
+            for vaga in vagas:
+                total_candidatos = sum(
+                    aplicacao["ID_VAGA"] == vaga["ID_VAGA"]
+                    and aplicacao["ID_CANDIDATO"] in candidatos_por_id
+                    and (
+                        not somente_seed
+                        or aplicacao.get("is_demo_seed", False)
+                    )
+                    for aplicacao in self._mock_aplicacoes_storage
+                )
+                resultados.append({
+                    **vaga,
+                    "TOTAL_CANDIDATOS": total_candidatos,
+                })
+            return resultados
 
         try:
             cursor = self._cursor(conn, dictionary=True)
+            candidate_seed = " AND c.IS_DEMO_SEED = TRUE" if somente_seed else ""
+            application_seed = (
+                " AND cv.IS_DEMO_SEED = TRUE" if somente_seed else ""
+            )
+            vacancy_seed = " AND v.IS_DEMO_SEED = TRUE" if somente_seed else ""
             sql = """
-                SELECT v.*, COUNT(cv.ID_APLICACAO) AS TOTAL_CANDIDATOS
+                SELECT v.*, COUNT(c.ID_CANDIDATO) AS TOTAL_CANDIDATOS
                 FROM VAGAS v
                 LEFT JOIN CANDIDATO_VAGA cv ON v.ID_VAGA = cv.ID_VAGA
+                LEFT JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO
+                    AND c.ID_EMPRESA = v.ID_EMPRESA
+                    AND c.IS_ATIVO = TRUE
+            """ + candidate_seed + application_seed + """
                 WHERE v.ID_EMPRESA = %s
+            """ + vacancy_seed + """
                 GROUP BY v.ID_VAGA
                 ORDER BY v.DATA_CRIACAO DESC;
             """
             cursor.execute(sql, (id_empresa,))
             return cursor.fetchall()
-        except Exception as e:
-            print(f"[DB ERRO] listar_vagas: {e}")
-            return self._mock_vagas_storage
+        except Exception as exc:
+            raise RuntimeError("Não foi possível carregar as vagas.") from exc
         finally:
             if self._is_connected(conn):
                 conn.close()
@@ -494,13 +532,32 @@ class DatabaseManager:
             if self._is_connected(conn):
                 conn.close()
 
-    def listar_candidatos_vaga(self, id_vaga: int, id_empresa: int):
+    def listar_candidatos_vaga(
+        self, id_vaga: int, id_empresa: int, somente_seed: bool = False
+    ):
         """Retorna candidatos aplicados a uma vaga com seus scores de aderência."""
+        if somente_seed and self.backend not in {"memory", "postgres"}:
+            raise RuntimeError(
+                "A base de demonstração não identifica registros fictícios."
+            )
+
         conn = self.obter_conexao()
         if not conn:
             # Monta visão mock a partir do storage em memória
-            aplicacoes_vaga = [a for a in self._mock_aplicacoes_storage if a["ID_VAGA"] == id_vaga]
-            mapa_cand = {c["ID_CANDIDATO"]: c for c in self._mock_candidatos_storage}
+            mapa_cand = {
+                c["ID_CANDIDATO"]: c
+                for c in self._mock_candidatos_storage
+                if c["ID_EMPRESA"] == id_empresa
+                and (not somente_seed or c.get("is_demo_seed", False))
+            }
+            aplicacoes_vaga = [
+                a for a in self._mock_aplicacoes_storage
+                if a["ID_VAGA"] == id_vaga
+                and (
+                    not somente_seed
+                    or a.get("is_demo_seed", False)
+                )
+            ]
             resultado = []
             for app in aplicacoes_vaga:
                 cand = mapa_cand.get(app["ID_CANDIDATO"])
@@ -523,6 +580,11 @@ class DatabaseManager:
 
         try:
             cursor = self._cursor(conn, dictionary=True)
+            seed_filter = (
+                " AND c.IS_DEMO_SEED = TRUE AND cv.IS_DEMO_SEED = TRUE"
+                if somente_seed
+                else ""
+            )
             sql = """
                 SELECT c.ID_CANDIDATO, c.NOME, c.EMAIL, c.TELEFONE, c.CIDADE_ESTADO, 
                        c.CARGO_ATUAL, c.RESUMO_IA, cv.ID_APLICACAO, cv.SCORE_TOTAL, 
@@ -530,6 +592,7 @@ class DatabaseManager:
                 FROM CANDIDATO_VAGA cv
                 INNER JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO
                 WHERE cv.ID_VAGA = %s AND c.ID_EMPRESA = %s AND c.IS_ATIVO = TRUE
+            """ + seed_filter + """
                 ORDER BY cv.SCORE_TOTAL DESC;
             """
             cursor.execute(sql, (id_vaga, id_empresa))
@@ -728,25 +791,61 @@ class DatabaseManager:
     # ------------------------------------------------------------------------
     # MÉTODOS MULTI-TENANT: BANCO DE TALENTOS GLOBAL
     # ------------------------------------------------------------------------
-    def listar_banco_talentos(self, id_empresa: int, termo_busca: str = "", habilidade: str = ""):
+    def listar_banco_talentos(
+        self,
+        id_empresa: int,
+        termo_busca: str = "",
+        habilidade: str = "",
+        somente_seed: bool = False,
+    ):
         """Busca global de candidatos cadastrados na empresa (LGPD: IS_ATIVO = TRUE)."""
+        if somente_seed and self.backend not in {"memory", "postgres"}:
+            raise RuntimeError(
+                "A base de demonstração não identifica registros fictícios."
+            )
+
         conn = self.obter_conexao()
         if not conn:
-            lista = list(self._mock_candidatos_storage)
+            lista = [
+                candidato for candidato in self._mock_candidatos_storage
+                if candidato["ID_EMPRESA"] == id_empresa
+                and (not somente_seed or candidato.get("is_demo_seed", False))
+            ]
             if termo_busca:
                 t = termo_busca.lower()
                 lista = [c for c in lista if t in str(c["NOME"]).lower() or t in str(c["EMAIL"]).lower() or t in str(c.get("CARGO_ATUAL", "")).lower()]
-            return lista
+            resultados = []
+            for candidato in lista:
+                scores = [
+                    aplicacao["SCORE_TOTAL"]
+                    for aplicacao in self._mock_aplicacoes_storage
+                    if aplicacao["ID_CANDIDATO"] == candidato["ID_CANDIDATO"]
+                    and (
+                        not somente_seed
+                        or aplicacao.get("is_demo_seed", False)
+                    )
+                ]
+                resultados.append({
+                    **candidato,
+                    "SCORE_MEDIO": sum(scores) / len(scores) if scores else 0,
+                })
+            return resultados
 
         try:
             cursor = self._cursor(conn, dictionary=True)
-            sql = """
+            score_seed_filter = (
+                " AND cv.IS_DEMO_SEED = TRUE" if somente_seed else ""
+            )
+            sql = f"""
                 SELECT c.ID_CANDIDATO, c.NOME, c.EMAIL, c.TELEFONE, c.CIDADE_ESTADO, 
                        c.CARGO_ATUAL, c.RESUMO_PROFISSIONAL, c.DATA_CADASTRO,
-                       COALESCE((SELECT AVG(SCORE_TOTAL) FROM CANDIDATO_VAGA WHERE ID_CANDIDATO = c.ID_CANDIDATO), 90.0) AS SCORE_MEDIO
+                       COALESCE((SELECT AVG(cv.SCORE_TOTAL) FROM CANDIDATO_VAGA cv
+                                 WHERE cv.ID_CANDIDATO = c.ID_CANDIDATO{score_seed_filter}), 0) AS SCORE_MEDIO
                 FROM CANDIDATO c
                 WHERE c.ID_EMPRESA = %s AND c.IS_ATIVO = TRUE
             """
+            if somente_seed:
+                sql += " AND c.IS_DEMO_SEED = TRUE"
             params: list = [id_empresa]
 
             if termo_busca:
@@ -757,9 +856,10 @@ class DatabaseManager:
             sql += " ORDER BY c.DATA_CADASTRO DESC LIMIT 50;"
             cursor.execute(sql, tuple(params))
             return cursor.fetchall()
-        except Exception as e:
-            print(f"[DB ERRO] listar_banco_talentos: {e}")
-            return self._mock_candidatos_storage
+        except Exception as exc:
+            raise RuntimeError(
+                "Não foi possível carregar o banco de talentos."
+            ) from exc
         finally:
             if self._is_connected(conn):
                 conn.close()
@@ -767,62 +867,143 @@ class DatabaseManager:
     # ------------------------------------------------------------------------
     # MÉTODOS DE AUDITORIA & TELEMETRIA
     # ------------------------------------------------------------------------
-    def obter_metricas_dashboard(self, id_empresa: int):
-        """Retorna indicadores agregados (KPIs) calculados dinamicamente."""
+    def obter_metricas_dashboard(self, id_empresa: int, somente_seed: bool = False):
+        """Retorna contagens calculadas a partir de vagas, perfis e candidaturas."""
+        if somente_seed and self.backend not in {"memory", "postgres"}:
+            raise RuntimeError(
+                "A base de demonstração não identifica registros fictícios."
+            )
+
         conn = self.obter_conexao()
         if not conn:
-            total_cand = len(self._mock_candidatos_storage)
-            total_apps = len(self._mock_aplicacoes_storage)
-            aprovados = len([a for a in self._mock_aplicacoes_storage if a["STATUS_PROCESSO"] in ("ENTREVISTA", "APROVADO")])
+            candidatos = [
+                candidato for candidato in self._mock_candidatos_storage
+                if candidato["ID_EMPRESA"] == id_empresa
+                and (not somente_seed or candidato.get("is_demo_seed", False))
+            ]
+            candidato_ids = {candidato["ID_CANDIDATO"] for candidato in candidatos}
+            aplicacoes = [
+                aplicacao for aplicacao in self._mock_aplicacoes_storage
+                if aplicacao["ID_CANDIDATO"] in candidato_ids
+                and (not somente_seed or aplicacao.get("is_demo_seed", False))
+            ]
+            vagas = [
+                vaga for vaga in self._mock_vagas_storage
+                if vaga["ID_EMPRESA"] == id_empresa
+                and (not somente_seed or vaga.get("is_demo_seed", False))
+            ]
             return {
-                "total_curriculos": f"{total_apps:,}",
-                "lixo_sanitizado": f"{max(1, int(total_apps * 0.1)):,}",
-                "extraidos_sucesso": f"{total_apps:,}",
-                "processados_sucesso": f"{aprovados:,}",
-                "horas_economizadas": f"{max(12, total_apps * 2)} hrs",
-                "total_vagas": len(self._mock_vagas_storage),
-                "total_talentos": total_cand
+                "candidaturas": len(aplicacoes),
+                "perfis": len(candidatos),
+                "vagas": len(vagas),
+                "em_entrevista_ou_aprovados": sum(
+                    aplicacao["STATUS_PROCESSO"] in ("ENTREVISTA", "APROVADO")
+                    for aplicacao in aplicacoes
+                ),
             }
 
         try:
             cursor = self._cursor(conn, dictionary=True)
-            cursor.execute("SELECT COUNT(*) AS cnt FROM CANDIDATO_VAGA cv JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO WHERE c.ID_EMPRESA = %s;", (id_empresa,))
-            total_apps = cursor.fetchone()["cnt"]
-
-            cursor.execute("SELECT COUNT(*) AS cnt FROM CANDIDATO_VAGA cv JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO WHERE c.ID_EMPRESA = %s AND cv.STATUS_PROCESSO IN ('ENTREVISTA', 'APROVADO');", (id_empresa,))
-            aprovados = cursor.fetchone()["cnt"]
-
-            cursor.execute("SELECT COUNT(*) AS cnt FROM CANDIDATO WHERE ID_EMPRESA = %s AND IS_ATIVO = TRUE;", (id_empresa,))
-            total_talentos = cursor.fetchone()["cnt"]
-
-            cursor.execute("SELECT COUNT(*) AS cnt FROM VAGAS WHERE ID_EMPRESA = %s;", (id_empresa,))
+            candidate_seed_filter = (
+                " AND IS_DEMO_SEED = TRUE" if somente_seed else ""
+            )
+            aliased_candidate_seed_filter = (
+                " AND c.IS_DEMO_SEED = TRUE" if somente_seed else ""
+            )
+            application_seed_filter = (
+                " AND cv.IS_DEMO_SEED = TRUE" if somente_seed else ""
+            )
+            advanced_seed_filter = (
+                aliased_candidate_seed_filter + application_seed_filter
+            )
+            vacancy_seed_filter = (
+                " AND IS_DEMO_SEED = TRUE" if somente_seed else ""
+            )
+            cursor.execute(
+                f"SELECT COUNT(*) AS cnt FROM CANDIDATO "
+                f"WHERE ID_EMPRESA = %s AND IS_ATIVO = TRUE"
+                f"{candidate_seed_filter};",
+                (id_empresa,),
+            )
+            total_perfis = cursor.fetchone()["cnt"]
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS cnt
+                FROM CANDIDATO_VAGA cv
+                JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO
+                WHERE c.ID_EMPRESA = %s
+                  AND c.IS_ATIVO = TRUE
+                """ + aliased_candidate_seed_filter + application_seed_filter + ";",
+                (id_empresa,),
+            )
+            total_candidaturas = cursor.fetchone()["cnt"]
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS cnt
+                FROM CANDIDATO_VAGA cv
+                JOIN CANDIDATO c ON cv.ID_CANDIDATO = c.ID_CANDIDATO
+                WHERE c.ID_EMPRESA = %s
+                  AND c.IS_ATIVO = TRUE
+                  AND cv.STATUS_PROCESSO IN ('ENTREVISTA', 'APROVADO')
+                """ + advanced_seed_filter + ";",
+                (id_empresa,),
+            )
+            total_avancados = cursor.fetchone()["cnt"]
+            cursor.execute(
+                f"SELECT COUNT(*) AS cnt FROM VAGAS "
+                f"WHERE ID_EMPRESA = %s{vacancy_seed_filter};",
+                (id_empresa,),
+            )
             total_vagas = cursor.fetchone()["cnt"]
-
             return {
-                "total_curriculos": f"{total_apps:,}",
-                "lixo_sanitizado": f"{max(1, int(total_apps * 0.1)):,}",
-                "extraidos_sucesso": f"{total_apps:,}",
-                "processados_sucesso": f"{aprovados:,}",
-                "horas_economizadas": f"{max(10, total_apps * 2)} hrs",
-                "total_vagas": total_vagas,
-                "total_talentos": total_talentos
+                "candidaturas": total_candidaturas,
+                "perfis": total_perfis,
+                "vagas": total_vagas,
+                "em_entrevista_ou_aprovados": total_avancados,
             }
-        except Exception as e:
-            print(f"[DB ERRO] obter_metricas_dashboard: {e}")
-            return {
-                "total_curriculos": "3",
-                "lixo_sanitizado": "0",
-                "extraidos_sucesso": "3",
-                "processados_sucesso": "1",
-                "horas_economizadas": "6 hrs",
-                "total_vagas": 2,
-                "total_talentos": 3
-            }
+        except Exception as exc:
+            raise RuntimeError(
+                "Não foi possível carregar as métricas do dashboard."
+            ) from exc
         finally:
             if self._is_connected(conn):
                 conn.close()
 
     _mock_audit_logs = []
+
+    def limpar_ips_auditoria_demo(self, id_empresa: int):
+        """Remove IPs antigos dos registros da empresa fictícia da demonstração."""
+        conn = self.obter_conexao()
+        if not conn:
+            if self.backend == "memory":
+                for log in self._mock_audit_logs:
+                    if log.get("ID_EMPRESA") == id_empresa:
+                        log.pop("IP_ORIGEM", None)
+                return
+            raise RuntimeError(
+                "Não foi possível limpar os IPs antigos da demonstração."
+            )
+
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                UPDATE AUDIT_LOGS
+                SET IP_ORIGEM = NULL
+                WHERE ID_EMPRESA = %s AND IP_ORIGEM IS NOT NULL;
+                """,
+                (id_empresa,),
+            )
+            conn.commit()
+            cursor.close()
+        except Exception as exc:
+            conn.rollback()
+            raise RuntimeError(
+                "Não foi possível limpar os IPs antigos da demonstração."
+            ) from exc
+        finally:
+            if self._is_connected(conn):
+                conn.close()
 
     def registrar_acesso_demo(self):
         """Armazena somente contagem diária agregada, sem IP nem identidade."""
@@ -876,13 +1057,18 @@ class DatabaseManager:
             if self._is_connected(conn):
                 conn.close()
 
-    def registrar_log_auditoria(self, id_empresa: int, id_gestor: int, acao: str, detalhes: str | None = None, ip: str | None = None):
+    def registrar_log_auditoria(self, id_empresa: int, id_gestor: int, acao: str, detalhes: str | None = None):
         """Registra ação crítica para compliance corporativo e rastreabilidade."""
-        if self.demo_mode:
-            ip = None
+        demo_mode = (
+            current_app.config["DEMO_MODE"]
+            if has_app_context()
+            else self.demo_mode
+        )
+        if demo_mode:
+            return
+
         conn = self.obter_conexao()
         if not conn:
-            # Persiste no mock em memória (antes era silenciosamente descartado)
             from datetime import datetime
             novo_id = max([l["ID_LOG"] for l in self._mock_audit_logs], default=0) + 1
             self._mock_audit_logs.insert(0, {
@@ -892,7 +1078,6 @@ class DatabaseManager:
                 "NOME_GESTOR": "Sistema",
                 "ACAO": acao,
                 "DETALHES": detalhes or "",
-                "IP_ORIGEM": ip,
                 "DATA_REGISTRO": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             })
             return
@@ -903,14 +1088,14 @@ class DatabaseManager:
                 cursor.execute(
                     """
                     INSERT INTO AUDIT_LOGS
-                        (ID_EMPRESA, ID_GESTOR, ACAO, DETALHES, IP_ORIGEM, CREATED_BY_DEMO)
-                    VALUES (%s, %s, %s, %s, %s, %s);
+                        (ID_EMPRESA, ID_GESTOR, ACAO, DETALHES, CREATED_BY_DEMO)
+                    VALUES (%s, %s, %s, %s, FALSE);
                     """,
-                    (id_empresa, id_gestor, acao, detalhes, ip, self.demo_mode),
+                    (id_empresa, id_gestor, acao, detalhes),
                 )
             else:
-                sql = "INSERT INTO AUDIT_LOGS (ID_EMPRESA, ID_GESTOR, ACAO, DETALHES, IP_ORIGEM) VALUES (%s, %s, %s, %s, %s)"
-                cursor.execute(sql, (id_empresa, id_gestor, acao, detalhes, ip))
+                sql = "INSERT INTO AUDIT_LOGS (ID_EMPRESA, ID_GESTOR, ACAO, DETALHES) VALUES (%s, %s, %s, %s)"
+                cursor.execute(sql, (id_empresa, id_gestor, acao, detalhes))
             conn.commit()
             cursor.close()
         except Exception as e:
@@ -928,7 +1113,8 @@ class DatabaseManager:
         try:
             cursor = self._cursor(conn, dictionary=True)
             sql = """
-                SELECT a.*, g.NOME AS NOME_GESTOR 
+                SELECT a.ID_LOG, a.ID_EMPRESA, a.ID_GESTOR, a.ACAO,
+                       a.DETALHES, a.DATA_REGISTRO, g.NOME AS NOME_GESTOR
                 FROM AUDIT_LOGS a
                 LEFT JOIN GESTORES g ON a.ID_GESTOR = g.ID_GESTOR
                 WHERE a.ID_EMPRESA = %s

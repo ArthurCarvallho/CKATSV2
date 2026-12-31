@@ -8,6 +8,10 @@ from database.database import db_manager
 
 logger = logging.getLogger(__name__)
 
+DEMO_READ_ONLY_MESSAGE = (
+    "Esta demonstração é somente para leitura. Alterações não estão disponíveis."
+)
+
 
 def record_and_notify(config: dict[str, Any]) -> None:
     if db_manager.backend != "postgres":

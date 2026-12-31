@@ -32,6 +32,7 @@
         const activeTheme = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
         root.setAttribute("data-theme", activeTheme);
         localStorage.setItem(THEME_KEY, activeTheme);
+        document.dispatchEvent(new CustomEvent("ck-ats:theme-changed"));
 
         themeBtn.innerHTML = activeTheme === "dark" ? "☀️" : "🌙";
         themeBtn.setAttribute("title", activeTheme === "dark" ? "Alternar para Modo Claro" : "Alternar para Modo Escuro");

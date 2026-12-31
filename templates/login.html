@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CK ATS V2 - Autenticação Corporativa</title>
+  <title>CK ATS V2 — Triagem de Currículos com IA</title>
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,32 +13,32 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </head>
-<body style="display: flex; align-items: center; justify-content: center; min-height: 100vh; background-color: var(--bg-page);">
+<body class="login-page">
 
-  <div style="width: 100%; max-width: 420px; padding: 20px;">
-    <div class="card" style="padding: 36px 30px; box-shadow: var(--shadow-lg);">
-      <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px;">
-        <div class="brand-icon" style="width: 42px; height: 42px; font-size: 1.25rem;">CK</div>
+  <main class="login-shell">
+    <div class="card login-card">
+      <div class="login-brand">
+        <div class="brand-icon">CK</div>
         <div>
-          <h2 style="font-size: 1.3rem; margin: 0;">CK ATS</h2>
-          <span style="font-size: 0.75rem; color: var(--text-muted);">SaaS B2B Multi-Tenant</span>
+          <h1>CK ATS</h1>
+          <span>Sistema de triagem de currículos com IA</span>
         </div>
       </div>
 
-      <h3 style="font-size: 1.1rem; margin-bottom: 6px; text-align: center;">Acesso ao Cockpit</h3>
-      <p style="font-size: 0.82rem; color: var(--text-muted); text-align: center; margin-bottom: 24px;">
-        {% if demo_mode %}Acesse o ambiente com dados inteiramente fictícios{% else %}Entre com suas credenciais corporativas{% endif %}
+      <h2 class="login-title">{% if demo_mode %}Explore a demonstração{% else %}Acesse sua conta{% endif %}</h2>
+      <p class="login-description">
+        {% if demo_mode %}Conheça o fluxo de triagem usando apenas dados fictícios.{% else %}Entre com suas credenciais de acesso.{% endif %}
       </p>
       {% if simulated_ai %}
-      <div class="alert alert-info" role="status" style="margin-bottom: 16px;">
-        Sem chave de IA: avaliações geradas são simulações fictícias e não usam serviço externo.
+      <div class="alert alert-info login-notice" role="status">
+        As avaliações desta demonstração são simuladas; nenhum currículo real é analisado.
       </div>
       {% endif %}
 
       {% if demo_mode %}
-      <form method="POST" action="{{ url_for('auth.login') }}" style="margin-bottom: 20px;">
+      <form method="POST" action="{{ url_for('auth.login') }}" class="login-form">
         <input type="hidden" name="demo_access" value="1">
-        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">
+        <button type="submit" class="btn btn-primary login-submit">
           Entrar na demonstração
         </button>
       </form>
@@ -47,7 +47,7 @@
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           {% for category, message in messages %}
-            <div class="alert alert-{{ category }}" style="margin-bottom: 16px;">
+            <div class="alert alert-{{ category }} login-notice">
               <span>{{ message }}</span>
             </div>
           {% endfor %}
@@ -67,17 +67,17 @@
           <input type="password" id="senha" name="senha" class="form-control" required>
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">
+        <button type="submit" class="btn btn-primary login-submit">
           Entrar no Sistema
         </button>
       </form>
       {% endif %}
 
-      <div style="margin-top: 24px; text-align: center; font-size: 0.75rem; color: var(--text-muted);">
-        🔒 Isolamento Lógico & Trilha de Auditoria Ativa
-      </div>
+      <p class="login-footer">
+        {% if demo_mode %}Ambiente de demonstração — todos os perfis e exemplos são fictícios.{% else %}Sistema de triagem de currículos.{% endif %}
+      </p>
     </div>
-  </div>
+  </main>
 
 </body>
 </html>

@@ -14,9 +14,6 @@ from engine.pipeline import PipelineOrquestrador
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
-# Instância do Pipeline de 4 Camadas
-orquestrador = PipelineOrquestrador()
-
 
 @api_bp.route("/upload-cv", methods=["POST"])
 @api_bp.route("/vagas/<int:id_vaga>/upload", methods=["POST"])
@@ -40,6 +37,10 @@ def upload_curriculo(id_vaga: int | None = None):
 
     if id_vaga is None:
         id_vaga = int(request.form.get("id_vaga") or 1)
+
+    orquestrador = PipelineOrquestrador(
+        gemini_api_key=current_app.config["GEMINI_API_KEY"]
+    )
 
     # Obter informações da vaga para calibrar a IA
     vagas = db_manager.listar_vagas(id_empresa)
@@ -89,17 +90,21 @@ def upload_curriculo(id_vaga: int | None = None):
                 id_empresa=id_empresa,
                 id_gestor=id_gestor,
                 acao="TRIAGEM_CURRICULO_IA",
-                detalhes=f"Currículo {nome_seguro} triado para Vaga #{id_vaga}. Score: {resultado_pipeline.get('score', {}).get('score_final')}%",
-                ip=request.remote_addr
+                detalhes=f"Currículo {nome_seguro} triado para Vaga #{id_vaga}. Score: {resultado_pipeline.get('score', {}).get('score_final')}%"
             )
 
+            analise_ia = resultado_pipeline.get("analise_ia")
             processados.append({
                 "arquivo": nome_seguro,
                 "candidato": resultado_pipeline.get("candidato", {}).get("nome"),
                 "score": resultado_pipeline.get("score", {}).get("score_final"),
                 "status": resultado_pipeline.get("score", {}).get("status_ats"),
                 "tempo_s": resultado_pipeline.get("tempo_processamento_s"),
-                "resumo_ia": resultado_pipeline.get("analise_ia", {}).get("resumo") if isinstance(resultado_pipeline.get("analise_ia"), dict) else "Processado."
+                "resumo_ia": analise_ia.get("resumo") if isinstance(analise_ia, dict) else "Processado.",
+                "ia_simulada": bool(
+                    isinstance(analise_ia, dict) and analise_ia.get("simulado")
+                ),
+                "ia_modo": analise_ia.get("modo") if isinstance(analise_ia, dict) else None,
             })
 
         except Exception as e:
@@ -109,7 +114,8 @@ def upload_curriculo(id_vaga: int | None = None):
         "sucesso": len(processados) > 0,
         "processados": processados,
         "erros": erros,
-        "total": len(processados)
+        "total": len(processados),
+        "ia_indisponivel": any(item["ia_simulada"] for item in processados),
     })
 
 
@@ -117,6 +123,12 @@ def upload_curriculo(id_vaga: int | None = None):
 @login_required
 def mover_status():
     """Atualiza a etapa de um candidato no Kanban em tempo real via Fetch API."""
+    if current_app.config["DEMO_MODE"]:
+        return jsonify({"sucesso": False, "mensagem": (
+            "Esta demonstração é somente para leitura. "
+            "A mudança de etapa está desativada."
+        )}), 403
+
     id_empresa = session.get("id_empresa", 1)
     id_gestor = session.get("id_gestor", 1)
 
@@ -138,8 +150,7 @@ def mover_status():
             id_empresa=id_empresa,
             id_gestor=id_gestor,
             acao="MOVER_ETAPA_KANBAN",
-            detalhes=f"Aplicação #{id_aplicacao} movida para {novo_status}.",
-            ip=request.remote_addr
+            detalhes=f"Aplicação #{id_aplicacao} movida para {novo_status}."
         )
         return jsonify({"sucesso": True, "novo_status": novo_status})
 
@@ -151,7 +162,11 @@ def mover_status():
 def obter_podium(id_vaga: int):
     """Retorna os top matches de uma vaga para atualização dinâmica do Cockpit."""
     id_empresa = session.get("id_empresa", 1)
-    candidatos = db_manager.listar_candidatos_vaga(id_vaga, id_empresa)
+    candidatos = db_manager.listar_candidatos_vaga(
+        id_vaga,
+        id_empresa,
+        somente_seed=current_app.config["DEMO_MODE"],
+    )
     
     # Ordenar por score e pegar top 5
     top_5 = sorted(candidatos, key=lambda x: x.get("SCORE_TOTAL", 0), reverse=True)[:5]

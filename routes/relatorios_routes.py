@@ -11,7 +11,7 @@ from __future__ import annotations
 import io
 import csv
 from datetime import datetime
-from flask import Blueprint, send_file, session, request, jsonify, render_template
+from flask import Blueprint, current_app, send_file, session, jsonify, render_template
 from database.database import db_manager
 from routes.auth_routes import login_required
 
@@ -23,7 +23,9 @@ relatorios_bp = Blueprint("relatorios", __name__, url_prefix="/relatorios")
 def index():
     """Painel de relatórios disponíveis para exportação."""
     id_empresa = session.get("id_empresa", 1)
-    vagas = db_manager.listar_vagas(id_empresa)
+    vagas = db_manager.listar_vagas(
+        id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
 
     return render_template(
         "relatorios/index.html",
@@ -45,10 +47,14 @@ def exportar_vaga_excel(id_vaga: int):
     id_empresa = session.get("id_empresa", 1)
 
     # Dados
-    vagas = db_manager.listar_vagas(id_empresa)
+    vagas = db_manager.listar_vagas(
+        id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
     vaga = next((v for v in vagas if v.get("ID_VAGA") == id_vaga), None)
     titulo_vaga: str = str(vaga.get("TITULO", "Vaga")) if vaga else "Vaga"
-    candidatos = db_manager.listar_candidatos_vaga(id_vaga, id_empresa)
+    candidatos = db_manager.listar_candidatos_vaga(
+        id_vaga, id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
 
     try:
         from openpyxl import Workbook  # type: ignore[import-untyped]
@@ -186,8 +192,7 @@ def exportar_vaga_excel(id_vaga: int):
         id_empresa=id_empresa,
         id_gestor=session.get("id_gestor", 1),
         acao="EXPORTAR_RELATORIO_EXCEL",
-        detalhes=f"Relatório Excel da Vaga #{id_vaga} ({titulo_vaga}) exportado com {len(candidatos)} candidatos.",
-        ip=request.remote_addr
+        detalhes=f"Relatório Excel da Vaga #{id_vaga} ({titulo_vaga}) exportado com {len(candidatos)} candidatos."
     )
 
     return send_file(
@@ -204,10 +209,14 @@ def exportar_vaga_csv(id_vaga: int):
     """Exporta o ranking de candidatos de uma vaga em CSV."""
     id_empresa = session.get("id_empresa", 1)
 
-    vagas = db_manager.listar_vagas(id_empresa)
+    vagas = db_manager.listar_vagas(
+        id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
     vaga = next((v for v in vagas if v.get("ID_VAGA") == id_vaga), None)
     titulo_vaga: str = str(vaga.get("TITULO", "Vaga")) if vaga else "Vaga"
-    candidatos = db_manager.listar_candidatos_vaga(id_vaga, id_empresa)
+    candidatos = db_manager.listar_candidatos_vaga(
+        id_vaga, id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
 
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";")
@@ -238,8 +247,7 @@ def exportar_vaga_csv(id_vaga: int):
         id_empresa=id_empresa,
         id_gestor=session.get("id_gestor", 1),
         acao="EXPORTAR_RELATORIO_CSV",
-        detalhes=f"Relatório CSV da Vaga #{id_vaga} ({titulo_vaga}) exportado.",
-        ip=request.remote_addr
+        detalhes=f"Relatório CSV da Vaga #{id_vaga} ({titulo_vaga}) exportado."
     )
 
     return send_file(
@@ -255,7 +263,9 @@ def exportar_vaga_csv(id_vaga: int):
 def exportar_talentos_excel():
     """Exporta o Banco de Talentos completo da empresa em Excel."""
     id_empresa = session.get("id_empresa", 1)
-    candidatos = db_manager.listar_banco_talentos(id_empresa)
+    candidatos = db_manager.listar_banco_talentos(
+        id_empresa, somente_seed=current_app.config["DEMO_MODE"]
+    )
 
     try:
         from openpyxl import Workbook  # type: ignore[import-untyped]
@@ -326,8 +336,7 @@ def exportar_talentos_excel():
         id_empresa=id_empresa,
         id_gestor=session.get("id_gestor", 1),
         acao="EXPORTAR_BANCO_TALENTOS",
-        detalhes=f"Banco de Talentos exportado com {len(candidatos)} candidatos.",
-        ip=request.remote_addr
+        detalhes=f"Banco de Talentos exportado com {len(candidatos)} candidatos."
     )
 
     return send_file(
@@ -343,11 +352,15 @@ def exportar_talentos_excel():
 def exportar_auditoria_csv():
     """Exporta os logs de auditoria em CSV para compliance."""
     id_empresa = session.get("id_empresa", 1)
-    logs = db_manager.listar_logs_auditoria(id_empresa, limite=500)
+    logs = (
+        []
+        if current_app.config["DEMO_MODE"]
+        else db_manager.listar_logs_auditoria(id_empresa, limite=500)
+    )
 
     output = io.StringIO()
     writer = csv.writer(output, delimiter=";")
-    writer.writerow(["ID", "Gestor", "Ação", "Detalhes", "IP", "Data/Hora"])
+    writer.writerow(["ID", "Gestor", "Ação", "Detalhes", "Data/Hora"])
 
     for log in logs:
         writer.writerow([
@@ -355,7 +368,6 @@ def exportar_auditoria_csv():
             log.get("NOME_GESTOR", "-"),
             log.get("ACAO", "-"),
             log.get("DETALHES", "-"),
-            log.get("IP_ORIGEM", "-"),
             log.get("DATA_REGISTRO", "-")
         ])
 

@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 
-{% block title %}CK ATS V2 - Banco de Talentos Global{% endblock %}
+{% block title %}CK ATS V2 — Banco de talentos{% endblock %}
 
 {% block content %}
-<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+<div class="page-heading-row">
   <div>
-    <h1 style="font-size: 1.5rem; margin-bottom: 4px;">👥 Banco Global de Talentos</h1>
+    <h1 class="page-title">👥 Banco de talentos</h1>
     <p style="font-size: 0.88rem; color: var(--text-muted);">
-      Base de currículos processados pela empresa, isolada por Tenant (Conformidade LGPD).
+      Perfis fictícios usados para demonstrar a busca e a organização dos candidatos.
     </p>
   </div>
 
-  <form method="GET" action="{{ url_for('talentos.index') }}" style="display: flex; gap: 10px;">
-    <input type="text" name="q" class="form-control" placeholder="Buscar por nome, cargo, e-mail..." value="{{ termo_busca }}" style="width: 280px;">
+  <form method="GET" action="{{ url_for('talentos.index') }}" class="talentos-search">
+    <input type="text" name="q" class="form-control" placeholder="Buscar por nome, cargo ou e-mail..." value="{{ termo_busca }}">
     <button type="submit" class="btn btn-primary">🔍 Buscar</button>
     {% if termo_busca %}
       <a href="{{ url_for('talentos.index') }}" class="btn btn-secondary">Limpar</a>
@@ -27,10 +27,9 @@
         <th>Candidato</th>
         <th>E-mail</th>
         <th>Telefone</th>
-        <th>Localização</th>
-        <th>Cargo Atual / Experiência</th>
-        <th>Score Médio</th>
-        <th style="text-align: right;">Ações</th>
+        <th>Local</th>
+        <th>Cargo atual</th>
+        <th>Pontuação média</th>
       </tr>
     </thead>
     <tbody>
@@ -45,20 +44,15 @@
             <td>{{ c.CIDADE_ESTADO|default('Brasil') }}</td>
             <td>{{ c.CARGO_ATUAL|default('Profissional Registrado') }}</td>
             <td>
-              <span class="score-badge">
-                {{ c.SCORE_MEDIO|default(90)|round(0)|int }}%
+              <span class="score-badge" aria-label="Pontuação calculada a partir das candidaturas">
+                {{ c.SCORE_MEDIO|default(0)|round(0)|int }}%
               </span>
-            </td>
-            <td style="text-align: right;">
-              <button type="button" class="btn btn-secondary" style="font-size: 0.78rem; padding: 6px 10px;" onclick="alert('Visualizando dossiê de {{ c.NOME }}...')">
-                📄 Dossiê
-              </button>
             </td>
           </tr>
         {% endfor %}
       {% else %}
         <tr>
-          <td colspan="7" style="text-align: center; padding: 32px; color: var(--text-muted);">
+          <td colspan="6" style="text-align: center; padding: 32px; color: var(--text-muted);">
             Nenhum candidato encontrado com os critérios fornecidos.
           </td>
         </tr>

@@ -8,23 +8,24 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def has_usable_gemini_key(api_key: str) -> bool:
-    key = api_key.strip()
-    return bool(key and not key.startswith("AQ.") and len(key) > 20)
+def has_configured_gemini_key(api_key: str) -> bool:
+    return bool(api_key.strip())
 
 
 class CamadaDois:
-    def __init__(self):
+    def __init__(self, api_key: str | None = None):
         # 1. O Motor da IA é instanciado internamente
-        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        api_key = (api_key if api_key is not None else os.getenv("GEMINI_API_KEY", "")).strip()
         self.modelo = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
         
         self.client = None
-        if has_usable_gemini_key(api_key):
+        self.client_initialization_failed = False
+        if has_configured_gemini_key(api_key):
             try:
                 self.client = genai.Client(api_key=api_key)
-            except Exception as e:
-                print(f"[IA ALERTA] Não foi possível iniciar cliente Gemini: {e}")
+            except Exception:
+                print("[IA ALERTA] Não foi possível iniciar cliente Gemini.")
+                self.client_initialization_failed = True
                 self.client = None
         else:
             # Fallback para modo heurístico/dev se a chave for placeholder
@@ -52,6 +53,10 @@ class CamadaDois:
                 habilidades_nomes.append(str(h))
 
         if self.client is None:
+            if self.client_initialization_failed:
+                return self._avaliar_experiencia_fallback(
+                    bloco_experiencia, habilidades_nomes, titulo_da_vaga
+                )
             return self._avaliar_experiencia_demo(habilidades_nomes)
 
         # Se o cliente Gemini estiver ativo, executa via LLM
@@ -95,8 +100,8 @@ Responda SOMENTE em JSON válido:
                     resultado = json.loads(resposta.text)
                     resultado["simulado"] = False
                     return resultado
-            except Exception as e:
-                print(f"[IA AVISO] Falha na chamada Gemini API ({e}). Aplicando fallback inteligente.")
+            except Exception:
+                print("[IA AVISO] Falha na chamada Gemini API. Aplicando fallback heurístico.")
 
         # Fallback inteligente (Heurístico / Offline Dev)
         return self._avaliar_experiencia_fallback(bloco_experiencia, habilidades_nomes, titulo_da_vaga)
